@@ -1,9 +1,10 @@
 // Guarda o jogo inteiro no aparelho, para funcionar sem internet.
 // Mudou algum arquivo do jogo (fora o config.js)? Aumente o número da versão.
-const VERSAO = 'ilha-6';
+const VERSAO = 'ilha-7';
 const ARQUIVOS = [
   './', './index.html', './config.js', './manifest.webmanifest',
   './js/main.js', './js/jogo.js', './js/minijogos.js', './js/mundo.js', './js/bonecos.js', './js/pecas.js', './js/icones.js', './js/falas.js', './js/som.js',
+  './js/dupla.js', './js/rede.js', './js/voz.js', './js/painel.js', './js/ligacao.js',
   './lib/three.module.min.js', './fontes/fredoka-latin-700-normal.woff2',
   './icones/icone-192.png', './icones/icone-512.png', './icones/icone-mascara-512.png',
   './vozes/segue.mp3',
@@ -63,7 +64,7 @@ self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(c => 
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ilha-') && k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/dois-jogadores.txt')) return;
   e.respondWith((async () => {
     const c = await caches.open(VERSAO), salvo = await c.match(e.request, { ignoreSearch: true });
     const busca = () => fetch(e.request, { cache: 'no-cache' }).then(r => { if (r.ok && r.status === 200) c.put(u.origin + u.pathname, r.clone()); return r; });

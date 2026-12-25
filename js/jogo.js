@@ -13,8 +13,10 @@ const MISSOES = ['mina', 'pular', 'blocos', 'corrida', 'esconde', 'horta'];
 const COR = { ovo: '#ff8fd8', pular: '#33b6ff', corrida: '#ffd23f', mina: '#9a7bff', blocos: '#ff9f1c', esconde: '#5fcf5a', horta: '#8ed63f', bolo: '#ff9ec4', cama: '#5ac8fa', roupa: '#b58cff' };
 const IC = { ovo: 'ovo', pular: 'nuvem', corrida: 'carro', mina: 'picareta', blocos: 'bloco', esconde: 'esconde', horta: 'semente', bolo: 'bolo', cama: 'cama', roupa: 'roupa' };
 
-export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), aleatorio = Math.random }) {
-  const G = { cfg, W: 1280, H: 800, u: 8, modo: 'inicio', t: 0, renderer, sorte: aleatorio, VEL, PULO, GRAV, som };
+export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), aleatorio = Math.random, quem = null }) {
+  const soH = quem === 'heloisa', eu = soH ? cfg.prima : cfg.heroi, dela = soH ? cfg.heroi : cfg.prima; // no aparelho da Heloísa, quem joga é ela e o companheiro é o Davi
+  const G = { cfg, W: 1280, H: 800, u: 8, modo: 'inicio', t: 0, renderer, sorte: aleatorio, VEL, PULO, GRAV, som, IC, COR, par: null, partida: null, dupla: null, junto: () => false, moveParceiro() { } };
+  G.hora = () => G.t;
   const hojeD = () => new Date(agora());
   const chave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const numDia = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
@@ -30,7 +32,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   if (agora() - S.ultimo > 45 * 6e4) S.jogado = 0;
   G.numDia = () => numDia(hojeD());
   G.missoes = () => { const n = G.numDia(), a = MISSOES[(n * 2) % 6], b = MISSOES[(n * 2 + 1 + (Math.floor(n / 3) % 2) * 2) % 6]; return ['ovo', a, b]; };
-  G.nivel = id => S.nivel[id] || 1;
+  G.nivel = id => G.partida?.id === id ? G.partida.n : S.nivel[id] || 1;
   function periodoFesta() {
     const m = /^(\d\d)-(\d\d)$/.exec(cfg.aniversario || ''); if (!m) return S.presenteAno ? 0 : 1;
     const d = hojeD(), n = new Date(d.getFullYear(), m[1] - 1, +m[2]), dif = numDia(d) - numDia(n);
@@ -44,8 +46,8 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   const sol = new T.Color(), ceu = new T.Color();
   const mundo = G.mundo = criaMundo(cfg); cena.add(mundo.g);
 
-  const heroi = G.heroi = crianca(cfg.heroi), prima = G.prima = crianca(cfg.prima, true), caes = G.caes = cfg.cachorros.map(cachorro);
-  const vista = () => heroi.vestir(ROUPAS[S.roupa % ROUPAS.length] || cfg.heroi.camisa); vista();
+  const heroi = G.heroi = crianca(eu, soH), prima = G.prima = crianca(dela, !soH), caes = G.caes = cfg.cachorros.map(cachorro);
+  const vista = () => heroi.vestir(ROUPAS[S.roupa % ROUPAS.length] || eu.camisa); vista();
   const vivos = G.vivos = grupo(heroi.raiz, prima.raiz, ...caes.map(c => c.raiz)); cena.add(vivos);
   heroi.z = 5; prima.x = 1.8; prima.z = 4.6; caes.forEach((c, i) => { c.x = -1.6 - i * .9; c.z = 5.2 + i * .5; });
   const casaGente = G.casaGente = grupo(); mundo.g.add(casaGente);
@@ -113,14 +115,15 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   G.falando = () => G.t < falaAte || (falando() && G.t < falaAte + 4);
   const faz = id => G.t - (ditoEm[id] ?? -999); // há quantos segundos esta fala saiu
   G.cala = () => { calar(); falaAte = 0; naFila = null; };
+  const CONVITES = new Set('segue porAqui vem isso chegou ovo pular corrida mina blocos esconde horta'.split(' ')), SO_FIGURA = new Set([...CONVITES, ...'oi dia noite parabens somLigado escondeVem escondeDica escondeAchou escondeFim'.split(' ')]);
   G.diz = (id, quem = prima, leve = false) => { // leve = comentário que pode ser pulado
-    if (!(quem === prima ? FALAS : AMIGOS)[id]) return false;
+    if (!(quem === prima ? FALAS : AMIGOS)[id] || (G.par && quem === prima && CONVITES.has(id))) return false; // com a outra criança ali, quem chama é ela
     if (G.falando()) { if (!leve && G.balao?.id !== id) naFila = { id, quem, modo: G.modo, ate: Math.max(G.t, falaAte) + 5 }; return false; }
     fala_(id, quem); return true;
   };
-  function fala_(id, quem) { const F = quem === prima ? FALAS[id] : AMIGOS[id], v = F[0].replace('{nome}', cfg.nome ? ', ' + cfg.nome : '').replace('{chama}', cfg.nome ? cfg.nome + ', ' : ''), txt = v[0].toUpperCase() + v.slice(1);
+  function fala_(id, quem) { const F = quem === prima ? FALAS[id] : AMIGOS[id], nome = soH ? cfg.prima.nome : cfg.nome, mudo = soH && quem === prima && SO_FIGURA.has(id), v = F[0].replace('{nome}', nome ? ', ' + nome : '').replace('{chama}', cfg.nome ? cfg.nome + ', ' : ''), txt = v[0].toUpperCase() + v.slice(1);
     if (id === 'bip') som.toca('robo'); if (/^hihi/i.test(txt) && !temGravacao(id)) som.toca('risada');
-    falaAte = G.t + fala(txt, { id: quem === prima ? id : '', tom: quem === prima ? 0 : ({ tico: .8, luna: 1.05, bip: .6, flor: .95, zeca: .85 })[id] }); ditoEm[id] = G.t; naFila = null; G.balao = { quem, ic: F[1], ate: falaAte, de: G.t, id }; G.aoFalar?.(id); }
+    falaAte = G.t + (mudo ? 2.4 : fala(txt, { id: quem === prima ? id : '', tom: quem === prima ? 0 : ({ tico: .8, luna: 1.05, bip: .6, flor: .95, zeca: .85 })[id] })); ditoEm[id] = G.t; naFila = null; G.balao = { quem: soH && quem === prima && !mudo ? heroi : quem, ic: F[1], ate: falaAte, de: G.t, id }; G.aoFalar?.(id); }
   function passoFila() { if (!naFila) return; const f = naFila; if (f.modo !== G.modo || G.t > f.ate) naFila = null; else if (!G.falando()) fala_(f.id, f.quem); }
 
   // ── física simples ──
@@ -190,13 +193,13 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (id === 'roupa') { S.roupa = (S.roupa + 1) % ROUPAS.length; vista(); G.salva(); som.toca('roupa'); G.confete(heroi.x, 1.2, heroi.z, 26, 3); G.diz('roupa', prima, true); return; }
     if (id === 'cama') { if (cansado) dorme(); else { G.modo = 'soneca'; G.soneca = 3.6; heroi.x = mundo.cama.x; heroi.z = mundo.cama.z; heroi.y = mundo.cama.y; heroi.ang = 0; heroi.pose = 'dorme'; G.diz('soneca'); som.toca('bocejo'); } return; }
     if (cansado) { chama(true); return; }
-    if (id === 'ovo' && S.feitos.includes('ovo')) { if (faz('ovoAmanha') > 8) G.diz('ovoAmanha', prima, true); return; }
-    G.modo = id; G.jogo = JOGOS[id]; G.guia = null; heroi.alvo = null; toque.mov = null; som.toca('tcharam'); G.jogo.entra(G);
+    if (id === 'ovo' && S.feitos.includes('ovo') && G.par?.m !== 'ovo') { if (faz('ovoAmanha') > 8) G.diz('ovoAmanha', prima, true); return; }
+    G.modo = id; G.jogo = JOGOS[id]; G.guia = null; heroi.alvo = null; toque.mov = null; som.toca('tcharam'); G.dupla?.entra(id); G.jogo.entra(G);
   };
-  G.volta = (fez, ancora) => { const id = G.modo, novo = fez && !S.feitos.includes(id); G.jogo?.sai?.(G); if (fez) { if (novo) S.feitos.push(id); }
+  G.volta = (fez, ancora) => { const id = G.modo, novo = fez && !S.feitos.includes(id); G.jogo?.sai?.(G); G.dupla?.saiu(); if (fez) { if (novo) S.feitos.push(id); }
     const p = ancora || pontos.find(q => q.id === id); if (p) { heroi.x = p.x; heroi.z = p.z + .2; heroi.y = 0; prima.x = p.x + 1.7; prima.z = p.z + .8; prima.y = 0; caes.forEach((c, i) => { c.x = p.x - 1.4 - i * .7; c.z = p.z + 1 + i * .4; c.y = 0; }); }
     G.salva(); const tudo = novo && !proxima(); G.entraMundo(!tudo); G.corta0 = true; if (tudo) { G.festa(false); G.diz('tudo'); } };
-  G.sobeNivel = id => { S.nivel[id] = Math.min(8, G.nivel(id) + 1); G.salva(); };
+  G.sobeNivel = id => { S.nivel[id] = Math.min(8, (S.nivel[id] || 1) + 1); G.salva(); };
   G.ganhaEstrela = (n = 1) => { const a = Math.floor(S.estrelas / 10); S.estrelas += n; brilhaEst = 1; if (Math.floor(S.estrelas / 10) > a) { G.fogos = 3; som.toca('vitoria'); } };
   let brilhaEst = 0;
 
@@ -204,7 +207,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   G.fogos = 0; let tFogo = 0, tParabens = 0;
   G.festa = grande => { G.fogos = grande ? 14 : 5; if (grande) { tParabens = 14; som.parabens(); } else som.toca('vitoria'); [heroi, prima, ...npcs].forEach(e => e.pose = 'festa'); caes.forEach(c => c.feliz = grande ? 10 : 4); bichos.forEach(b => b.feliz = grande ? 10 : 4); G.fimFesta = G.t + (grande ? 12 : 4); };
   let velasAte = 0;
-  G.apagaVelas = () => { mundo.chamas.forEach(f => f.visible = false); velasAte = G.t + 26; som.toca('sopro'); setT(.9, () => { G.festa(true); setT(4, () => G.diz('parabens')); }); };
+  G.apagaVelas = longe => { if (!longe) G.dupla?.evento('v'); mundo.chamas.forEach(f => f.visible = false); velasAte = G.t + 26; som.toca('sopro'); setT(.9, () => { G.festa(true); setT(4, () => G.diz('parabens')); }); };
   const espera = []; const setT = G.depois = (s, f) => espera.push({ t: G.t + s, f });
 
   // ── dormir ──
@@ -248,7 +251,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     for (const b of baloes) if (b.m.visible && perto(x, y, b.x, b.y, b.z, R)) { estoura(b); return; }
     for (const c of caes) if (perto(x, y, c.x, c.y + .5, c.z, R)) { carinho(c); return; }
     for (const b of bichos) if (perto(x, y, b.x, .4, b.z, R * .8)) { b.feliz = 1.6; G.coracao(b.x, 1.2, b.z); som.toca('bicho', VOZ_BICHO[b.i % VOZ_BICHO.length] || 0); return; }
-    if (perto(x, y, prima.x, prima.y + .9, prima.z, R)) { falaNoToque(); prima.pose = 'aceno'; setT(1.6, () => { if (prima.pose === 'aceno') prima.pose = ''; }); return; }
+    if (perto(x, y, prima.x, prima.y + .9, prima.z, R)) { if (G.par) { G.dupla.evento('c'); G.coracao(prima.x, prima.y + 2.1, prima.z); som.toca('psiu'); return; } falaNoToque(); prima.pose = 'aceno'; setT(1.6, () => { if (prima.pose === 'aceno') prima.pose = ''; }); return; }
     if (Math.hypot(heroi.x, heroi.z - 1) < 6 && perto(x, y, 0, 2.4, 0, R * 1.3) && mundo.chamas[0].visible) { G.apagaVelas(); return; }
     for (const p of pontos) if (!(p.id === 'cama' || p.id === 'roupa') && perto(x, y, p.x, alturaPlaca(p), p.z, R)) { heroi.alvo = { x: p.x, z: p.z }; heroi.tAlvo = 0; som.toca('botao'); return; }
     const c = G.noChao(x, y); if (c) { const d = Math.hypot(c.x, c.z), M = raioIlha(Math.atan2(c.z, c.x)); if (d > M) { c.x *= M / d; c.z *= M / d; } heroi.alvo = c; heroi.tAlvo = 0; som.toca('aqui'); G.marca = { ...c, v: 1 }; }
@@ -281,6 +284,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     som.toca('psiu'); G.diz(CHAMADAS[j.n], prima, true); acena = G.t + 1.8; j.n++; j.t = 5 + j.n * 5;
   }
   G.seguem = (dt, op) => { // Heloísa e os cachorros acompanham
+    if (G.par) { G.moveParceiro(dt); G.seguemCaes(dt, op); return; }
     const dg = G.guia && Math.hypot(G.guia.x - heroi.x, G.guia.z - heroi.z); let px, pz, aponta = false;
     if (G.modo === 'mundo') { chamaNoCaminho(dt, dg); falaDoLugar(dt); }
     if (G.guia && dg > 3 && G.modo === 'mundo') { const k = Math.min(3.8, dg - 1.2) / dg; const lx = (G.guia.x - heroi.x) / dg, lz = (G.guia.z - heroi.z) / dg, l = lx < -.3 ? -1 : 1; px = heroi.x + lx * dg * k + 1.5 * Math.abs(lz) * l; pz = heroi.z + lz * dg * k - 1.1 * Math.abs(lx); aponta = true; }
@@ -318,7 +322,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     estrelas.forEach((e, i) => { if (e.pega) return; e.m.rotation.y = G.t * 2.2 + i; e.m.position.y = .85 + Math.sin(G.t * 3 + i) * .1; if (Math.hypot(e.x - heroi.x, e.z - heroi.z) < .95 && heroi.y < 1.4) { e.pega = true; e.m.visible = false; S.pegas.push(i); G.ganhaEstrela(); G.salva(); som.toca('estrela'); umaVez('estrela'); G.confete(e.x, 1, e.z, 14, 3.5, ['#ffd23f', '#fff']); } });
     baloes.forEach(b => { if (!b.m.visible) { b.some -= dt; if (b.some < 0) novoBalao(b); return; } b.x += Math.sin(G.t * .2 + b.f * 2) * dt * .5; b.z += Math.cos(G.t * .17 + b.f) * dt * .4; b.m.position.set(b.x, b.y + Math.sin(G.t * 1.3 + b.f) * .18, b.z); b.m.rotation.z = Math.sin(G.t + b.f) * .1; if (Math.hypot(b.x - heroi.x, b.z - heroi.z) < .8 && Math.abs(heroi.y + 1.2 - b.y) < 1) estoura(b); });
     // bola
-    { const dx = bola.x - heroi.x, dz = bola.z - heroi.z, d = Math.hypot(dx, dz); if (d < .72 && heroi.y < .6 && v > .5) { bola.vx = dx / d * 9.5; bola.vz = dz / d * 9.5; bola.vy = 3; if (G.t - (bola.som || -1) > .25) { bola.som = G.t; som.toca('chute'); } }
+    { const dx = bola.x - heroi.x, dz = bola.z - heroi.z, d = Math.hypot(dx, dz); if (d < .72 && heroi.y < .6 && v > .5) { bola.vx = dx / d * 9.5; bola.vz = dz / d * 9.5; bola.vy = 3; if (G.par && G.t - (bola.avisa || -1) > .3) { bola.avisa = G.t; G.dupla.evento('b', bola.x, bola.z, bola.vx, bola.vz); } if (G.t - (bola.som || -1) > .25) { bola.som = G.t; som.toca('chute'); } }
       bola.vy -= 18 * dt; bola.y += bola.vy * dt; if (bola.y < .32) { if (bola.vy < -2.4) som.toca('quica'); bola.y = .32; bola.vy = Math.abs(bola.vy) > 1.5 ? -bola.vy * .5 : 0; } const at = Math.exp(-1.1 * dt); bola.vx *= at; bola.vz *= at;
       const c = { x: bola.x, z: bola.z, y: bola.y - .32, raio: .3 }; if (bate(c, bola.x + bola.vx * dt, bola.z, mundo.solidos)) bola.vx *= -.7; else bola.x += bola.vx * dt; if (bate(c, bola.x, bola.z + bola.vz * dt, mundo.solidos)) bola.vz *= -.7; else bola.z += bola.vz * dt;
       const D = Math.hypot(bola.x, bola.z), R = raioIlha(Math.atan2(bola.z, bola.x)); if (D > R) { bola.x *= R / D; bola.z *= R / D; bola.vx = -bola.x / R * 5; bola.vz = -bola.z / R * 5; }
@@ -338,7 +342,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
       b.alvo.t -= dt; const d = G.vaiAte(b, b.alvo.x, b.alvo.z, 1.5, dt); if (d < .3 || b.alvo.t < 0) { b.alvo = null; b.pausa = 1 + aleatorio() * 3; } b.anima(dt, 1.5); } }
 
   G.passo = dt => {
-    dt = Math.min(dt, .05); G.t += dt;
+    dt = Math.min(dt, .05); G.t += dt; G.dupla?.passo(dt);
     for (let i = espera.length - 1; i >= 0; i--) if (espera[i].t <= G.t) { const f = espera.splice(i, 1)[0].f; f(); }
     if (G.balao && G.t > G.balao.ate) G.balao = null; passoFila();
     const ativo = !['inicio', 'dormir', 'presente', 'abrindo'].includes(G.modo);
@@ -381,13 +385,25 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   function placa(x, id, X, Y, R, destaque, feito) { const p = destaque ? 1 + Math.sin(G.t * 5) * .08 : 1; R *= p; x.fillStyle = 'rgba(10,30,70,.2)'; caixa(x, X - R, Y - R + R * .14, R * 2, R * 2, R * .55); x.fill(); x.fillStyle = '#fff'; caixa(x, X - R, Y - R, R * 2, R * 2, R * .55); x.fill(); x.beginPath(); x.moveTo(X - R * .3, Y + R * .95); x.lineTo(X + R * .3, Y + R * .95); x.lineTo(X, Y + R * 1.4); x.fill(); x.fillStyle = COR[id]; caixa(x, X - R * .84, Y - R * .84, R * 1.68, R * 1.68, R * .42); x.fill(); icone(x, IC[id], X, Y, R * 1.4); if (feito) { x.fillStyle = '#2fbf5a'; x.beginPath(); x.arc(X + R * .8, Y - R * .8, R * .42, 0, 7); x.fill(); icone(x, 'certo', X + R * .8, Y - R * .8, R * .6); } }
   G.balaoEm = (x, b) => { const q = b.quem, k = Math.min(1, (G.t - b.de) * 6) * (q === prima ? 1 : 1), alt = q.y + (q === prima ? 2.35 : 2.2), p = G.tela(q.x, alt, q.z), t = G.u * 8.6 * k, w = b.ic.length * t * 1.12 + t * .5, h = t * 1.4; let X = limita(p.x, w / 2 + 8, G.W - w / 2 - 8), Y = limita(p.y - h / 2 - t * .3, h / 2 + 8, G.H - h); x.fillStyle = 'rgba(10,30,70,.18)'; caixa(x, X - w / 2, Y - h / 2 + 5, w, h, h * .38); x.fill(); x.fillStyle = '#fff'; caixa(x, X - w / 2, Y - h / 2, w, h, h * .38); x.fill(); x.beginPath(); const bx = limita(p.x, X - w * .3, X + w * .3); x.moveTo(bx - t * .22, Y + h * .48); x.lineTo(bx + t * .22, Y + h * .48); x.lineTo(bx, Y + h * .72); x.fill();
     b.ic.forEach((n, i) => { const iX = X + (i - (b.ic.length - 1) / 2) * t * 1.12, s = Math.sin(G.t * 6 - i * .9) * .05 + 1; if (['pulo', 'esq', 'dir', 'certo'].includes(n)) { x.fillStyle = '#ff9f1c'; x.beginPath(); x.arc(iX, Y, t * .5, 0, 7); x.fill(); icone(x, n, iX, Y, t * .72 * s); } else icone(x, n, iX, Y, t * s); }); };
+  // a outra criança na tela: carinha, onde ela está, convite para a mesma brincadeira e microfone
+  function desenhaDupla(x, R, M, bt) {
+    const D = G.dupla, p = G.par, { W, H, u } = G, ruim = ['cheio', 'codigo', 'trocou', 'erro', 'semBanco'].includes(D.situacao);
+    bt({ id: 'outro', ic: D.icone, x: W - M * 1.62, y: M * .62, r: R * .56, cor: p ? '#7fe39a' : ruim ? '#ff8f8f' : '#cfd6e4', acao: () => { if (ruim) G.abreDupla?.(); else if (p) { D.evento('c'); som.toca('psiu'); G.coracao(heroi.x, heroi.y + 2.1, heroi.z); } else som.toca('botao'); } }, { apagado: !p && !ruim, pulsa: G.chegou > 0 ? Math.sin(G.t * 8) : 0 }); if (p?.mic) { x.fillStyle = '#fff'; x.beginPath(); x.arc(W - M * 1.95, M * .92, R * .27, 0, 7); x.fill(); icone(x, 'mic', W - M * 1.95, M * .92, R * .42); }
+    if (D.voz && (p || D.voz.estado !== 'desligada')) { const e = D.voz.estado; bt({ id: 'mic', ic: e === 'ligada' ? 'mic' : 'micNao', x: W - M * .62, y: M * 1.62, r: R * .56, cor: e === 'ligada' ? '#7fe39a' : e === 'pedindo' ? '#ffe066' : e === 'negada' || e === 'falhou' ? '#ff8f8f' : '#cfd6e4', acao: () => D.voz.alterna() }, { pulsa: e === 'pedindo' ? Math.sin(G.t * 8) : 0 }); }
+    if (!p || G.modo !== 'mundo') return; const a = G.tela(prima.x, prima.y + 2.5, prima.z), dentro = a.ok && a.x > u * 4 && a.x < W - u * 4 && a.y > 0 && a.y < H - u * 4;
+    if (dentro && IC[p.m]) { x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.arc(a.x, a.y - u * 4, u * 5.4, 0, 7); x.fill(); icone(x, IC[p.m], a.x, a.y - u * 4, u * 7.6); }
+    if (!dentro) { const g = Math.atan2(prima.z - heroi.z, prima.x - heroi.x), k = Math.min(Math.abs((W / 2 - u * 11) / (Math.cos(g) || 1e-6)), Math.abs((H / 2 - u * 17) / (Math.sin(g) || 1e-6))), X = W / 2 + Math.cos(g) * k, Y = H / 2 + Math.sin(g) * k; x.fillStyle = '#ff8fc0'; x.beginPath(); for (const b of [0, 2.4, -2.4]) x.lineTo(X + Math.cos(g) * u * 6 + Math.cos(g + b) * u * 3.4, Y + Math.sin(g) * u * 6 + Math.sin(g + b) * u * 3.4); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y, u * 5.6, 0, 7); x.fill(); icone(x, IC[p.m] || D.icone, X, Y, u * 8); }
+    const c = D.convite(); if (c) { const r = R * 1.15, X = W / 2, Y = H - r * 1.45; x.fillStyle = 'rgba(255,255,255,.88)'; caixa(x, X - r * 2.5, Y - r * 1.2, r * 5, r * 2.4, r * 1.2); x.fill(); icone(x, D.icone, X - r * 1.35, Y, r * 1.7); bt({ id: 'convite', ic: IC[c], x: X + r * 1.1, y: Y, r, cor: COR[c], acao: () => { som.toca('botao'); G.comeca(c); } }, { pulsa: Math.sin(G.t * 5) }); }
+  }
   G.desenha = () => {
     const x = ctx, { W, H, u } = G; x.clearRect(0, 0, W, H); botoes = [];
     const R = Math.max(30, u * 8.2), M = R * 1.35;
     const bt = (b, op) => { botoes.push(b); botao(x, b.ic, b.x, b.y, b.r, b.cor, op); }; G.bt = bt;
     if (G.modo === 'inicio') {
       if (cfg.nome) { G.titulo(x, 'Mundo do', W / 2, H * .13, u * 7.5, '#fff', '#2b6fe0'); G.titulo(x, cfg.nome, W / 2, H * .27, u * 17, '#ffe066', '#ff4f79'); } else G.titulo(x, 'Meu mundinho', W / 2, H * .2, u * 13, '#ffe066', '#ff4f79');
-      bt({ ic: S.dormeAte > agora() ? 'lua' : temPresente() ? 'presente' : 'toca', x: W / 2, y: H * .84, r: u * 11.5, cor: temPresente() ? '#ffe9f1' : S.dormeAte > agora() ? '#31408f' : '#2fbf5a', acao: inicia }, { pulsa: Math.sin(G.t * 4) }); return;
+      bt({ ic: S.dormeAte > agora() ? 'lua' : temPresente() ? 'presente' : 'toca', x: W / 2, y: H * .84, r: u * 11.5, cor: temPresente() ? '#ffe9f1' : S.dormeAte > agora() ? '#31408f' : '#2fbf5a', acao: inicia }, { pulsa: Math.sin(G.t * 4) });
+      if (G.abreDupla) { const s = G.dupla?.situacao, ruim = ['cheio', 'codigo', 'trocou', 'erro', 'semBanco'].includes(s); bt({ id: 'dupla', ic: 'dois', x: W - M * 1.1, y: H - M * 1.1, r: R * .95, cor: ruim ? '#ff8f8f' : s === 'junto' ? '#7fe39a' : '#ffe9f1', acao: () => { som.toca('botao'); G.abreDupla(); } }); }
+      return;
     }
     if (G.modo === 'mundo') {
       if (G.marca) { const p = G.tela(G.marca.x, .1, G.marca.z); x.strokeStyle = `rgba(255,255,255,${G.marca.v})`; x.lineWidth = u * .9; x.beginPath(); x.ellipse(p.x, p.y, u * 4 * (1.6 - G.marca.v), u * 2.4 * (1.6 - G.marca.v), 0, 0, 7); x.stroke(); }
@@ -400,6 +416,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     G.jogo?.desenha?.(G, x, { R, M, bt });
     for (const c of coracoes) { const p = G.tela(c.x, c.y, c.z); x.globalAlpha = Math.min(1, c.v * 2); icone(x, 'coracao', p.x + Math.sin(c.v * 9) * u, p.y, u * 6); x.globalAlpha = 1; }
     if (G.balao) G.balaoEm(x, G.balao);
+    if (G.dupla) desenhaDupla(x, R, M, bt);
     if (G.mostraAmigos > 0) npcs.forEach((n, i) => { x.globalAlpha = S.amigos.includes(n.id) ? 1 : .3; icone(x, 'coracao', W / 2 + (i - 2) * u * 9, H * .3, u * 8 * (S.amigos.includes(n.id) ? 1 + Math.sin(G.t * 6 + i) * .08 : 1)); x.globalAlpha = 1; });
     // manche
     const mv = toque.mov; if (mv?.arrasta && temManche()) { const L = u * 9, m = G.manche(), X = mv.x0 + (m?.x || 0) * L, Y = mv.y0 + (m?.y || 0) * L;

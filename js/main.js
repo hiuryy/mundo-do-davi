@@ -3,10 +3,12 @@ import * as T from '../lib/three.module.min.js';
 import cfg from '../config.js';
 import { criaJogo } from './jogo.js';
 import { som, configuraVoz, temVoz } from './som.js';
+import { ligaDupla, quemSou } from './ligacao.js';
 
 const $ = id => document.getElementById(id), tela3d = $('mundo'), hud = $('hud'), ctx = hud.getContext('2d');
 const url = new URLSearchParams(location.search), noQuadro = (() => { try { return self !== top; } catch { return true; } })();
-const CHAVE = 'jogo-ilha-v1', CHAVE_NIVEL = 'jogo-ilha-nivel-1';
+const eu = noQuadro ? null : quemSou(); // no modo de dois, quem joga neste aparelho
+const CHAVE = 'jogo-ilha-v1' + (eu?.quem === 'heloisa' ? '-heloisa' : ''), CHAVE_NIVEL = 'jogo-ilha-nivel-1';
 const le = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const grava = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
 const disco = { le() { try { return JSON.parse(le(CHAVE)); } catch { return null; } }, grava(s) { grava(CHAVE, JSON.stringify(s)); } };
@@ -17,7 +19,7 @@ const memoria = navigator.deviceMemory || 4, fraco = memoria <= 3;
 const limite = v => Math.max(0, Math.min(NIVEIS.length - 1, v | 0));
 let nivel = limite(url.has('nivel') ? +url.get('nivel') : le(CHAVE_NIVEL) ?? (fraco ? 1 : 0));
 
-let G, renderer;
+let G, renderer, dupla;
 function ajusta() {
   const W = Math.max(1, innerWidth), H = Math.max(1, innerHeight), d = Math.min(devicePixelRatio || 1, fraco ? 1 : 2), n = NIVEIS[nivel];
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, fraco || nivel ? 1 : 1.5) * n.e); renderer.setSize(W, H, false);
@@ -28,12 +30,13 @@ function mudaNivel(n) { nivel = limite(n); G.qualidade(NIVEIS[nivel].q); ajusta(
 function comeca() {
   renderer = new T.WebGLRenderer({ canvas: tela3d, antialias: !fraco, alpha: false, stencil: false, powerPreference: 'high-performance' });
   configuraVoz(cfg.vozLigada, cfg.vozesGravadas, cfg.vozTom, cfg.vozRitmo);
-  G = criaJogo({ renderer, ctx, cfg, disco, agora: () => Date.now(), aleatorio: Math.random });
+  G = criaJogo({ renderer, ctx, cfg, disco, agora: () => Date.now(), aleatorio: Math.random, quem: eu?.quem });
+  if (!noQuadro) dupla = ligaDupla(G, cfg, eu);
   mudaNivel(nivel);
 
   // toque: cada dedo tem o seu número
   const op = { passive: false };
-  hud.addEventListener('pointerdown', e => { e.preventDefault(); try { hud.setPointerCapture(e.pointerId); } catch {} som.libera(); G.toqueInicio(e.pointerId, e.clientX, e.clientY); }, op);
+  hud.addEventListener('pointerdown', e => { e.preventDefault(); try { hud.setPointerCapture(e.pointerId); } catch {} som.libera(); if (!document.getElementById('dupla')) G.toqueInicio(e.pointerId, e.clientX, e.clientY); }, op);
   hud.addEventListener('pointermove', e => G.toqueMove(e.pointerId, e.clientX, e.clientY));
   hud.addEventListener('pointerup', e => { G.toqueFim(e.pointerId, false); telaCheia(e); });
   // cada navegador aceita um tipo de toque para soltar o som: tentamos em todos
@@ -43,7 +46,7 @@ function comeca() {
   addEventListener('touchmove', e => e.preventDefault(), op);
 
   let espera = 0; addEventListener('resize', () => { clearTimeout(espera); G.soltaTudo(); espera = setTimeout(ajusta, 120); });
-  const some = () => { G.soltaTudo(); G.salva(); som.pausa(true); };
+  const some = () => { G.soltaTudo(); G.salva(); som.pausa(true); dupla?.some(); };
   document.addEventListener('visibilitychange', () => { if (document.hidden) some(); else { som.pausa(false); acordada(); antes = 0; limpaMedida(); } });
   addEventListener('pagehide', some); addEventListener('blur', () => G.soltaTudo());
   tela3d.addEventListener('webglcontextlost', e => { e.preventDefault(); some(); setTimeout(() => { if (renderer.getContext().isContextLost()) location.reload(); }, 2500); });

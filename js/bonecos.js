@@ -88,13 +88,13 @@ export function crianca(o, menina) {
   corpo.add(cabeca, tronco, ...pernas, ...bracos);
 
   function vestir(listras) {
-    const t = [], b = [];
+    const t = [], b = [], blusa = Array.isArray(listras) ? listras[0] : o.camisa;
     if (menina) {
-      t.push(['redonda', [.5, .5, .33], [0, .26, 0], o.camisa, , .07], ['caixa', [.5, .07, .32], [0, .0, 0], X[0]]);
+      t.push(['redonda', [.5, .5, .33], [0, .26, 0], blusa, , .07], ['caixa', [.5, .07, .32], [0, .0, 0], X[0]]);
       // cerejinha na camiseta
       t.push(['bola', [.11, .11, .05], [-.06, .22, .17], '#e8262f'], ['bola', [.11, .11, .05], [.07, .19, .17], '#e8262f'],
         ['caixa', [.02, .13, .02], [-.03, .31, .17], '#3f9b46', [0, 0, -.35]], ['caixa', [.02, .15, .02], [.04, .3, .17], '#3f9b46', [0, 0, .3]], ['redonda', [.09, .05, .03], [.05, .385, .17], '#5cc45f', , .02]);
-      b.push(['redonda', [.2, .17, .22], [0, -.06, 0], o.camisa, , .06]);
+      b.push(['redonda', [.2, .17, .22], [0, -.06, 0], blusa, , .06]);
       ['#ff5aa5', '#ffd23f', '#5ac8fa'].forEach((c, i) => b.push(['redonda', [.165, .03, .185], [0, -.32 - i * .034, 0], c, , .012]));
     } else {
       const L = 7, h = .5 / L;
@@ -111,7 +111,7 @@ export function crianca(o, menina) {
 
   let t = Math.random() * 9, pisca = 2, vel = 0;
   const ent = {
-    raiz, corpo, cabeca, vestir, x: 0, y: 0, z: 0, vy: 0, chao: true, ang: 0, pose: '', mira: null, raio: .34,
+    raiz, corpo, cabeca, vestir, roupa0: o.camisa, x: 0, y: 0, z: 0, vy: 0, chao: true, ang: 0, pose: '', mira: null, raio: .34,
     anima(dt, v) {
       t += dt * (1 + v * 1.9); vel = rumo(vel, v, 12, dt);
       const k = Math.min(1, vel / 3), s = Math.sin(t * 1.55);
