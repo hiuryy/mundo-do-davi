@@ -3,10 +3,11 @@ import { icone } from './icones.js';
 import { limpaCodigo } from './rede.js';
 
 const FRASE = {
-  '': 'Escolha quem joga aqui, digite o código e toque em Entrar.', ligando: 'Conectando...', sozinho: 'Código certo, conectado! Falta a outra criança entrar no outro aparelho. Toque em Voltar para jogar.', junto: 'Código certo: os dois estão conectados! Toque em Voltar para jogar.',
+  '': 'Escolha quem joga aqui, digite o código e toque em Entrar.', ligando: 'Conectando...', sozinho: 'Código certo, conectado! Já dá para jogar: toque em Voltar. Quando a outra criança entrar, os dois se veem no jogo.', junto: 'Código certo: os dois estão conectados! Toque em Voltar para jogar.',
   cheio: 'Este lugar já está ocupado em outro aparelho. Feche o jogo lá e espere uns 40 segundos.', codigo: 'Código errado: não é o mesmo que está nas regras do banco. Confira letra por letra e toque em Entrar de novo.',
   'sem-rede': 'Sem internet agora. O jogo continua normal e tenta de novo sozinho.', trocou: 'O jogo foi aberto em outra aba ou aparelho com este mesmo lugar. Feche o outro e abra este de novo.',
-  erro: 'O banco não respondeu. Confira se o login Anônimo está ativado e se o dois-jogadores.txt está completo.', semBanco: 'O dois-jogadores.txt não tem o endereço do banco (databaseURL).', semArquivo: 'Não achei o dois-jogadores.txt. Confira a internet e o nome do arquivo no GitHub.'
+  erro: 'O banco não respondeu. Confira se o login Anônimo está ativado e se o dois-jogadores.txt está completo.', semBanco: 'O dois-jogadores.txt não tem o endereço do banco (databaseURL).', semArquivo: 'Não achei o dois-jogadores.txt. No GitHub ele fica na página principal do repositório, ao lado do index.html, com o nome todo em minúsculas.',
+  arquivoRuim: 'Achei o dois-jogadores.txt, mas não consegui ler o conteúdo. Cole nele o trecho completo do Firebase, com apiKey e databaseURL.'
 };
 const CSS = `#dupla{position:fixed;inset:0;z-index:5;display:grid;place-items:center;overflow:auto;background:#0b3a5ccc;font:600 17px Fredoka,sans-serif;color:#12405e;touch-action:pan-y}
 #dupla form{box-sizing:border-box;width:min(94vw,560px);margin:10px;padding:18px 22px;border-radius:26px;background:#fff;display:grid;gap:12px}

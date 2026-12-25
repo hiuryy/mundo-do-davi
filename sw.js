@@ -1,6 +1,6 @@
 // Guarda o jogo inteiro no aparelho, para funcionar sem internet.
 // Mudou algum arquivo do jogo (fora o config.js)? Aumente o número da versão.
-const VERSAO = 'ilha-7';
+const VERSAO = 'ilha-8';
 const ARQUIVOS = [
   './', './index.html', './config.js', './manifest.webmanifest',
   './js/main.js', './js/jogo.js', './js/minijogos.js', './js/mundo.js', './js/bonecos.js', './js/pecas.js', './js/icones.js', './js/falas.js', './js/som.js',
@@ -60,8 +60,14 @@ const ARQUIVOS = [
   './vozes/soneca.mp3',
   './vozes/somLigado.mp3'
 ];
-self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('ilha-') && k !== VERSAO).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+const NASCEU = Date.now(), pede = a => new Request(a, { cache: 'no-cache' }), ehVoz = a => a.includes('/vozes/'); // no-cache: pergunta ao site e só baixa de novo o que mudou
+// sem uma peça do jogo a versão nova não entra e a antiga continua; uma voz que falhar não atrapalha: é buscada quando for tocar
+self.addEventListener('install', e => e.waitUntil(caches.open(VERSAO).then(async c => { await c.addAll(ARQUIVOS.filter(a => !ehVoz(a)).map(pede)); await Promise.all(ARQUIVOS.filter(ehVoz).map(a => c.addAll([pede(a)]).catch(() => {}))); }).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const velhas = (await caches.keys()).filter(k => k.startsWith('ilha-') && k !== VERSAO); await Promise.all(velhas.map(k => caches.delete(k))); await self.clients.claim();
+  // até a ilha-7 o jogo não sabia trocar de versão sozinho: reabre a página, mas só se ela acabou de abrir (o progresso é salvo na saída)
+  if (velhas.some(k => +k.slice(5) <= 7) && Date.now() - NASCEU < 12000) (await self.clients.matchAll({ type: 'window' })).forEach(c => c.navigate(c.url).catch(() => {}));
+})()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.endsWith('/dois-jogadores.txt')) return;

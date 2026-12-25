@@ -402,7 +402,12 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (G.modo === 'inicio') {
       if (cfg.nome) { G.titulo(x, 'Mundo do', W / 2, H * .13, u * 7.5, '#fff', '#2b6fe0'); G.titulo(x, cfg.nome, W / 2, H * .27, u * 17, '#ffe066', '#ff4f79'); } else G.titulo(x, 'Meu mundinho', W / 2, H * .2, u * 13, '#ffe066', '#ff4f79');
       bt({ ic: S.dormeAte > agora() ? 'lua' : temPresente() ? 'presente' : 'toca', x: W / 2, y: H * .84, r: u * 11.5, cor: temPresente() ? '#ffe9f1' : S.dormeAte > agora() ? '#31408f' : '#2fbf5a', acao: inicia }, { pulsa: Math.sin(G.t * 4) });
-      if (G.abreDupla) { const s = G.dupla?.situacao, ruim = ['cheio', 'codigo', 'trocou', 'erro', 'semBanco'].includes(s); bt({ id: 'dupla', ic: 'dois', x: W - M * 1.1, y: H - M * 1.1, r: R * .95, cor: ruim ? '#ff8f8f' : s === 'junto' ? '#7fe39a' : '#ffe9f1', acao: () => { som.toca('botao'); G.abreDupla(); } }); }
+      if (G.abreDupla) { const s = G.dupla?.situacao, ruim = ['cheio', 'codigo', 'trocou', 'erro', 'semBanco'].includes(s); const r = u * 8.2, w = u * 31, estreita = W - r * 1.5 - w < W / 2 + u * 14, X = estreita ? W / 2 + w / 2 : W - r * 1.5, Y = H * .84 - (estreita ? u * 22 : 0), acao = () => { som.toca('botao'); G.abreDupla(); };
+        x.fillStyle = 'rgba(10,30,70,.2)'; caixa(x, X - w, Y - r * .72 + u, w + r * .5, r * 1.44, r * .72); x.fill(); x.fillStyle = '#ff4f9a'; caixa(x, X - w, Y - r * .72, w + r * .5, r * 1.44, r * .72); x.fill();
+        x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = letra(u * 4.3); x.fillText('Jogar', X - r * .5 - w / 2, Y - u * 2.4); x.fillText('em dois', X - r * .5 - w / 2, Y + u * 2.5);
+        for (const k of [.45, .8]) botoes.push({ id: 'dupla', x: X - w * k, y: Y, r: r * .72, acao });
+        bt({ id: 'dupla', ic: 'dois', x: X, y: Y, r, cor: ruim ? '#ff8f8f' : s === 'junto' ? '#7fe39a' : '#ffe9f1', acao }); }
+      if (G.versao) { x.font = letra(Math.max(12, u * 2.4)); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineWidth = u * .7; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,60,40,.55)'; x.strokeText('versão ' + G.versao, u * 2, H - u * 2); x.fillStyle = '#fff'; x.fillText('versão ' + G.versao, u * 2, H - u * 2); }
       return;
     }
     if (G.modo === 'mundo') {

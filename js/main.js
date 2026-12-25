@@ -5,6 +5,7 @@ import { criaJogo } from './jogo.js';
 import { som, configuraVoz, temVoz } from './som.js';
 import { ligaDupla, quemSou } from './ligacao.js';
 
+const VERSAO = '8'; // aparece na abertura; igual ao número do sw.js
 const $ = id => document.getElementById(id), tela3d = $('mundo'), hud = $('hud'), ctx = hud.getContext('2d');
 const url = new URLSearchParams(location.search), noQuadro = (() => { try { return self !== top; } catch { return true; } })();
 const eu = noQuadro ? null : quemSou(); // no modo de dois, quem joga neste aparelho
@@ -31,6 +32,7 @@ function comeca() {
   renderer = new T.WebGLRenderer({ canvas: tela3d, antialias: !fraco, alpha: false, stencil: false, powerPreference: 'high-performance' });
   configuraVoz(cfg.vozLigada, cfg.vozesGravadas, cfg.vozTom, cfg.vozRitmo);
   G = criaJogo({ renderer, ctx, cfg, disco, agora: () => Date.now(), aleatorio: Math.random, quem: eu?.quem });
+  G.versao = VERSAO;
   if (!noQuadro) dupla = ligaDupla(G, cfg, eu);
   mudaNivel(nivel);
 
@@ -86,4 +88,12 @@ function quadro(agora) {
 const falhou = e => { console.error(e); const c = $('carregando'); if (c) c.textContent = 'O jogo não conseguiu abrir neste aparelho. Atualize o Chrome e tente de novo.'; };
 const fonte = document.fonts?.load ? Promise.race([document.fonts.load('700 40px Fredoka'), new Promise(r => setTimeout(r, 1500))]).catch(() => {}) : Promise.resolve();
 fonte.then(comeca).catch(falhou);
-if ('serviceWorker' in navigator && !noQuadro && /^http/.test(location.protocol)) addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+if ('serviceWorker' in navigator && !noQuadro && /^http/.test(location.protocol)) {
+  // chegou versão nova enquanto a abertura está na tela: abre já a nova. No meio do jogo, espera ele sair.
+  let tinha = !!navigator.serviceWorker.controller, nova = false, reg = null, saiu = 0;
+  const troca = () => { nova = false; G?.salva(); location.reload(); }, naAbertura = () => (!G || G.modo === 'inicio') && !document.getElementById('dupla');
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha) { if (naAbertura()) troca(); else nova = true; } tinha = true; });
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js').then(r => { reg = r; }).catch(() => {}));
+  // o app instalado fica dormindo e volta sem recarregar: ao voltar, procura versão nova e, se ela já chegou e ele ficou fora mais de um minuto, abre a nova
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { saiu = Date.now(); return; } if (nova && (naAbertura() || Date.now() - saiu > 60000)) troca(); else reg?.update?.().catch(() => {}); });
+}
