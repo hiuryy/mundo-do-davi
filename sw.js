@@ -1,6 +1,6 @@
 // Guarda o jogo inteiro no aparelho, para funcionar sem internet.
 // Mudou algum arquivo do jogo (fora o config.js)? Aumente o número da versão.
-const VERSAO = 'ilha-14';
+const VERSAO = 'ilha-15';
 const ARQUIVOS = [
   './', './index.html', './config.js', './manifest.webmanifest',
   './js/main.js', './js/jogo.js', './js/minijogos.js', './js/regioes.js', './js/terras.js', './js/cantinho.js', './js/floresta.js', './js/mar.js', './js/foguete.js', './js/lua.js', './js/aventuras.js', './js/mundo.js', './js/bonecos.js', './js/pecas.js', './js/icones.js', './js/falas.js', './js/som.js',
@@ -58,7 +58,51 @@ const ARQUIVOS = [
   './vozes/estrela.mp3',
   './vozes/roupa.mp3',
   './vozes/soneca.mp3',
-  './vozes/somLigado.mp3'
+  './vozes/somLigado.mp3',
+  './vozes/aventuraFim.mp3',
+  './vozes/praca.mp3',
+  './vozes/pula.mp3',
+  './vozes/bolinhas.mp3',
+  './vozes/escorrega.mp3',
+  './vozes/balanco.mp3',
+  './vozes/gangorra.mp3',
+  './vozes/danca.mp3',
+  './vozes/pracaFim.mp3',
+  './vozes/prima.mp3',
+  './vozes/bolhas.mp3',
+  './vozes/cores.mp3',
+  './vozes/lanche.mp3',
+  './vozes/circuito.mp3',
+  './vozes/pinta.mp3',
+  './vozes/presentes.mp3',
+  './vozes/primaFim.mp3',
+  './vozes/floresta.mp3',
+  './vozes/cogumelos.mp3',
+  './vozes/pesca.mp3',
+  './vozes/comida.mp3',
+  './vozes/borboletas.mp3',
+  './vozes/cacada.mp3',
+  './vozes/arvore.mp3',
+  './vozes/florestaFim.mp3',
+  './vozes/mar.mp3',
+  './vozes/perdidos.mp3',
+  './vozes/tartaruga.mp3',
+  './vozes/polvo.mp3',
+  './vozes/jatos.mp3',
+  './vozes/perola.mp3',
+  './vozes/letras.mp3',
+  './vozes/baleia.mp3',
+  './vozes/marFim.mp3',
+  './vozes/foguete.mp3',
+  './vozes/vooVolta.mp3',
+  './vozes/lua.mp3',
+  './vozes/crateras.mp3',
+  './vozes/jipe.mp3',
+  './vozes/pegadas.mp3',
+  './vozes/robo.mp3',
+  './vozes/constela.mp3',
+  './vozes/disco.mp3',
+  './vozes/luaFim.mp3'
 ];
 const NASCEU = Date.now(), pede = a => new Request(a, { cache: 'no-cache' }), ehVoz = a => a.includes('/vozes/'); // no-cache: pergunta ao site e só baixa de novo o que mudou
 // sem uma peça do jogo a versão nova não entra e a antiga continua; uma voz que falhar não atrapalha: é buscada quando for tocar

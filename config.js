@@ -27,7 +27,9 @@ export default {
   vozRitmo: 1,
   // Se um dia alguém gravar as falas: ponha o arquivo em vozes/<id>.mp3 (os ids estão em
   // js/falas.js) e liste os ids aqui, por exemplo ['oi', 'parabens'].
-  vozesGravadas: ['segue', 'oi', 'ovo', 'ovoToca', 'ovoNovo', 'pular', 'corrida', 'mina', 'pularAjuda', 'pularFim', 'parabens', 'noite', 'porAqui', 'vem', 'isso', 'chegou', 'presente', 'bolo', 'dia', 'sono', 'andar', 'ovoQuase', 'ovoAmanha', 'blocos', 'esconde', 'horta', 'tudo', 'pularComo', 'corridaComo', 'corridaFim', 'mola', 'minaComo', 'minaDica', 'minaFim', 'blocosComo', 'blocosFim', 'escondeComo', 'escondeVem', 'escondeDica', 'escondeAchou', 'escondeFim', 'amigos', 'hortaComo', 'hortaFim', 'hortaColhe', 'meg', 'dolly', 'gol', 'estrela', 'roupa', 'soneca', 'somLigado'],
+  vozesGravadas: ['segue', 'oi', 'ovo', 'ovoToca', 'ovoNovo', 'pular', 'corrida', 'mina', 'pularAjuda', 'pularFim', 'parabens', 'noite', 'porAqui', 'vem', 'isso', 'chegou', 'presente', 'bolo', 'dia', 'sono', 'andar', 'ovoQuase', 'ovoAmanha', 'blocos', 'esconde', 'horta', 'tudo', 'pularComo', 'corridaComo', 'corridaFim', 'mola', 'minaComo', 'minaDica', 'minaFim', 'blocosComo', 'blocosFim', 'escondeComo', 'escondeVem', 'escondeDica', 'escondeAchou', 'escondeFim', 'amigos', 'hortaComo', 'hortaFim', 'hortaColhe', 'meg', 'dolly', 'gol', 'estrela', 'roupa', 'soneca', 'somLigado',
+    // voz provisória (voz 7), até a Heloísa gravar: é só trocar o arquivo da pasta vozes
+    'aventuraFim', 'praca', 'pula', 'bolinhas', 'escorrega', 'balanco', 'gangorra', 'danca', 'pracaFim', 'prima', 'bolhas', 'cores', 'lanche', 'circuito', 'pinta', 'presentes', 'primaFim', 'floresta', 'cogumelos', 'pesca', 'comida', 'borboletas', 'cacada', 'arvore', 'florestaFim', 'mar', 'perdidos', 'tartaruga', 'polvo', 'jatos', 'perola', 'letras', 'baleia', 'marFim', 'foguete', 'vooVolta', 'lua', 'crateras', 'jipe', 'pegadas', 'robo', 'constela', 'disco', 'luaFim'],
 
   // O boneco dele.
   heroi: {
