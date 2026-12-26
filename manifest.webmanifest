@@ -1,6 +1,6 @@
 {
   "name": "Mundo do Davi",
-  "short_name": "Davi",
+  "short_name": "Mundo do Davi",
   "description": "Um mundinho em blocos feito só para o Davi.",
   "lang": "pt-BR",
   "id": "./",
@@ -12,8 +12,8 @@
   "background_color": "#7fd4ff",
   "theme_color": "#7fd4ff",
   "icons": [
-    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icones/icone-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "icones/mundo-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/mundo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/mundo-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

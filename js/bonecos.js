@@ -109,7 +109,7 @@ export function crianca(o, menina) {
   vestir(o.camisa);
   if (menina) corpo.scale.set(1.04, 1.16, 1.04);
 
-  let t = Math.random() * 9, pisca = 2, vel = 0;
+  let t = Math.random() * 9, pisca = 2, vel = 0, nado = 0, mascara = null;
   const ent = {
     raiz, corpo, cabeca, vestir, roupa0: o.camisa, x: 0, y: 0, z: 0, vy: 0, chao: true, ang: 0, pose: '', mira: null, raio: .34,
     anima(dt, v) {
@@ -123,7 +123,10 @@ export function crianca(o, menina) {
       bracos[0].rotation.set(-s * .9 * k, 0, -.13); bracos[1].rotation.set(s * .9 * k, 0, .13);
       cabeca.rotation.set(0, 0, Math.sin(t * .7) * .035); 
       if (k < .1) tronco.scale.y = 1 + Math.sin(t * 2) * .015;
-      if (!ent.chao) { bracos[0].rotation.set(0, 0, -2.5); bracos[1].rotation.set(0, 0, 2.5); pernas[0].rotation.x = -.6; pernas[1].rotation.x = .5; }
+      // debaixo d'água: máscara, corpo deitado, braçadas e pernas batendo
+      nado = rumo(nado, ent.agua && ent.pose !== 'senta' ? 1 : 0, 6, dt); if (ent.agua && !mascara) { mascara = malha([['redonda', [.72, .07, .1], [0, .545, .38], '#ff9f1c', , .03], ['redonda', [.72, .07, .1], [0, .265, .38], '#ff9f1c', , .03], ['redonda', [.07, .34, .1], [-.335, .405, .38], '#ff9f1c', , .03], ['redonda', [.07, .34, .1], [.335, .405, .38], '#ff9f1c', , .03], ['redonda', [.09, .85, .09], [.5, .62, .16], '#ffd23f', , .04], ['redonda', [.09, .09, .3], [.5, .2, .26], '#ffd23f', , .04], ['redonda', [.1, .14, .1], [.5, 1.06, .16], '#ff4f5e', , .03]]); cabeca.add(mascara); } if (mascara) mascara.visible = !!ent.agua;
+      if (nado > .01 && !ent.pose) { const q = nado * k, b = Math.sin(t * 1.5), p = Math.sin(t * 3.4); corpo.rotation.x = 1.12 * q; corpo.rotation.z = Math.sin(t * .75) * .07 * nado; corpo.position.set(0, (.24 + .34 * k + Math.sin(t * 1.1) * .1) * nado, -.45 * q); cabeca.rotation.x = -.85 * q; pernas[0].rotation.x = (p * .5 + .1) * q + p * .16 * nado; pernas[1].rotation.x = (-p * .5 + .1) * q - p * .16 * nado; bracos[0].rotation.set((-2.3 + b * .5) * q, 0, -.5 * nado - (.35 + b * .55) * q); bracos[1].rotation.set((-2.3 + b * .5) * q, 0, .5 * nado + (.35 + b * .55) * q); }
+      else if (!ent.chao) { bracos[0].rotation.set(0, 0, -2.5); bracos[1].rotation.set(0, 0, 2.5); pernas[0].rotation.x = -.6; pernas[1].rotation.x = .5; }
       if (ent.pose === 'aceno') bracos[1].rotation.set(0, 0, 2.6 + Math.sin(t * 9) * .35);
       if (ent.pose === 'aponta') bracos[1].rotation.set(-1.55 + Math.sin(t * 6) * .12, 0, 0);
       if (ent.pose === 'festa') { bracos[0].rotation.z = -2.6 + Math.sin(t * 9) * .3; bracos[1].rotation.z = 2.6 - Math.sin(t * 9) * .3; corpo.position.y = Math.abs(Math.sin(t * 6)) * .25; }

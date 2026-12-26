@@ -12,7 +12,9 @@ export const AVENTURAS = [
   { nome: 'Pequeno Construtor', ic: 'bloco', cor: '#5ac8fa', passos: ['mundo:blocos', 'prima:pinta', 'prima:cores'] },
   { nome: 'Corre e Pula', ic: 'cone', cor: '#ff7a5c', passos: ['mundo:corrida', 'prima:circuito', 'praca:pula', 'floresta:arvore'] },
   { nome: 'Amigos da Floresta', ic: 'pata', cor: '#5fcf5a', passos: ['mundo:horta', 'floresta:comida', 'floresta:pesca', 'floresta:borboletas'] },
-  { nome: 'A Grande Festa', ic: 'bolo', cor: '#9a7bff', passos: ['praca:danca', 'prima:lanche', 'floresta:cogumelos', 'prima:presentes', 'praca:bolinhas'] }
+  { nome: 'A Grande Festa', ic: 'bolo', cor: '#9a7bff', passos: ['praca:danca', 'prima:lanche', 'floresta:cogumelos', 'prima:presentes', 'praca:bolinhas'] },
+  { nome: 'Fundo do Mar', ic: 'peixe', cor: '#33b6ff', passos: ['mar:perdidos', 'mar:tartaruga', 'mar:polvo', 'mar:perola'] },
+  { nome: 'Segredos do Mar', ic: 'baleia', cor: '#6fa8ff', passos: ['mar:jatos', 'mar:letras', 'mar:baleia'] }
 ];
 
 // o que a casa ganha em cada aventura, sempre fora do caminho da porta
@@ -25,14 +27,18 @@ const ENFEITES = [
   P => { for (let i = 0; i < 5; i++) P.push(['redonda', [.46, .46, .46], [5.5, .25 + i * .47, -16.7], C[i], [0, i * .2, 0], .05]); for (let i = 0; i < 5; i++) P.push(['redonda', [.46, .46, .46], [-5.5, .25 + i * .47, -16.7], C[5 - i], [0, -i * .2, 0], .05]); },
   P => { P.push(['cil', [.12, 3.4, .12], [5.5, 4, -16.7], '#fff'], ['caixa', [1.3, .8, .06], [6.15, 5.2, -16.7], '#ff4f5e'], ['caixa', [.65, .4, .08], [5.83, 5.4, -16.7], '#fff'], ['caixa', [.65, .4, .08], [6.48, 5, -16.7], '#fff'], ['bola', [.3, .3, .3], [5.5, 5.8, -16.7], '#ffd23f']); },
   P => { P.push(['cil', [.12, 3.2, .12], [-5.5, 4, -16.7], '#a8683a'], ['redonda', [.9, .8, .8], [-5.5, 5.7, -16.7], '#33b6ff', , .08], ['cone', [1.3, .6, 1.2], [-5.5, 6.35, -16.7], '#ff4f5e'], ['bola', [.3, .3, .12], [-5.5, 5.75, -16.28], '#2b3350'], ['bola', [.34, .3, .34], [-5.1, 5.35, -16.2], '#ffd23f'], ['cone', [.12, .16, .12], [-5.1, 5.35, -15.98], '#ff9f1c', [1.57, 0, 0]]); },
-  P => { P.push(['redonda', [1.6, .2, .4], [0, 3.35, -16.45], '#ffb52b', , .06], ['redonda', [.3, .7, .3], [0, 3.7, -16.45], '#ffd23f', , .06]); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + Math.PI / 2; P.push(['cone', [.62, .9, .3], [Math.cos(a) * .5, 4.7 + Math.sin(a) * .5, -16.45], '#ffd23f', [0, 0, a - Math.PI / 2]]); } P.push(['bola', [.9, .9, .34], [0, 4.7, -16.45], '#ffe066']); }
+  P => { P.push(['redonda', [1.6, .2, .4], [0, 3.35, -16.45], '#ffb52b', , .06], ['redonda', [.3, .7, .3], [0, 3.7, -16.45], '#ffd23f', , .06]); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + Math.PI / 2; P.push(['cone', [.62, .9, .3], [Math.cos(a) * .5, 4.7 + Math.sin(a) * .5, -16.45], '#ffd23f', [0, 0, a - Math.PI / 2]]); } P.push(['bola', [.9, .9, .34], [0, 4.7, -16.45], '#ffe066']); },
+  P => { P.push(['redonda', [1.9, .7, 1.1], [7.6, .4, -15.9], '#a8683a', , .08], ['redonda', [1.9, 1.3, 1.1], [7.6, 1.4, -15.9], '#8fdcff', , .16], ['redonda', [2, .16, 1.2], [7.6, 2.1, -15.9], '#fff', , .06], ['redonda', [1.7, .2, .16], [7.6, .86, -15.34], '#ffe6a8', , .05]); for (const [a, b, c] of [[-.4, 1.6, '#ff8a2b'], [.4, 1.3, '#ff5a8a'], [0, 1.85, '#ffd23f']]) P.push(['bola', [.4, .28, .14], [7.6 + a, b, -15.32], c], ['cone', [.24, .2, .1], [7.6 + a + .24, b, -15.32], c, [0, 0, Math.PI / 2]]); },
+  P => { P.push(['bola', [2, 1.4, 1.3], [-7.6, .75, -15.9], '#3f7fd6'], ['bola', [1.8, .9, 1.2], [-7.6, .5, -15.8], '#dff0ff'], ['bola', [.16, .2, .16], [-7.1, .9, -15.36], '#16243a'], ['redonda', [.5, .16, .9], [-8.7, 1.3, -15.9], '#3f7fd6', [0, 0, -.7], .06]); for (const [a, h] of [[0, 2], [-.3, 1.8], [.3, 1.8]]) P.push(['bola', [.26, .34, .26], [-7.6 + a, h, -15.9], '#8fdcff']); P.push(['cil', [.14, .8, .14], [-7.6, 1.6, -15.9], '#8fdcff']); }
 ];
 
 // figura de cada brincadeira das terras (as terras só são montadas quando o jogo precisa delas)
-const FIG = { pula: 'trampolim', escorrega: 'escorrega', bolinhas: 'bolinhas', balanco: 'balanco', danca: 'nota', gangorra: 'gangorra', bolhas: 'bolha', cores: 'cores', lanche: 'maca', circuito: 'cone', pinta: 'tinta', presentes: 'presente', arvore: 'arvore', cogumelos: 'cogumelo', pesca: 'peixe', comida: 'cenoura', borboletas: 'borboleta', cacada: 'bau' };
+const FIG = { perdidos: 'peixe', tartaruga: 'tartaruga', polvo: 'polvo', perola: 'concha', jatos: 'bolha', letras: 'letras', baleia: 'baleia', pula: 'trampolim', escorrega: 'escorrega', bolinhas: 'bolinhas', balanco: 'balanco', danca: 'nota', gangorra: 'gangorra', bolhas: 'bolha', cores: 'cores', lanche: 'maca', circuito: 'cone', pinta: 'tinta', presentes: 'presente', arvore: 'arvore', cogumelos: 'cogumelo', pesca: 'peixe', comida: 'cenoura', borboletas: 'borboleta', cacada: 'bau' };
 const passo = s => { const [zona, id] = s.split(':'); return { zona, id }; };
 export function criaAventuras(G, { daIlha, som, terra, onde }) {
   const S = G.S, A = S.aventura; if (!Number.isInteger(A.n) || A.n < 0) A.n = 0; if (!Array.isArray(A.p)) A.p = [];
+  // entraram aventuras novas: quem já tinha terminado a lista antiga continua na primeira que ainda não fez
+  if (A.n >= (A.lista || 8) && AVENTURAS.length > (A.lista || 8)) { A.n = A.lista || 8; A.p = []; } A.lista = AVENTURAS.length;
   const atual = () => AVENTURAS[A.n % AVENTURAS.length], N = AVENTURAS.length;
   let casa = null, quantos = -1, abre = 0, fecha = 0, novo = -9;
   const enfeita = () => { const n = Math.min(N, A.n); if (n === quantos) return; quantos = n; if (casa) { G.mundo.g.remove(casa); casa.geometry.dispose(); casa = null; } if (!n) return; const P = []; for (let i = 0; i < n; i++) ENFEITES[i](P); casa = malha(P); G.mundo.g.add(casa); };
@@ -45,9 +51,9 @@ export function criaAventuras(G, { daIlha, som, terra, onde }) {
     passo() { if (!abre || G.t < abre) { if (D.aberto && fecha && G.t > fecha) D.fecha(); return; } if (!terra() || G.jogo?.passeio || G.jogo?.sono || G.mapa) { if (G.t > abre + 25) abre = 0; return; } abre = 0; D.abre(6); },
     abre(seg = 0) { D.aberto = true; D.desde = G.t; fecha = seg ? G.t + seg : 0; if (seg) som.toca('tcharam'); },
     fecha() { D.aberto = false; fecha = 0; novo = -9; const a = D.alvo(); if (a) { if (a.zona !== G.zona) G.vaiPara(a.zona); else G.vaiPara(null); } },
-    desenha(x, bt, caixa, letra) { const { W, H, u } = G, a = atual(), k = A.n % N, volta = Math.floor(A.n / N), larga = W > H, cols = larga ? 8 : 4, w = Math.min(W * .94, u * (larga ? 150 : 94)), h = Math.min(H * .94, u * (larga ? 78 : 130)), X0 = W / 2 - w / 2, Y0 = H / 2 - h / 2;
+    desenha(x, bt, caixa, letra) { const { W, H, u } = G, a = atual(), k = A.n % N, volta = Math.floor(A.n / N), larga = W > H, cols = larga ? (N > 8 ? Math.ceil(N / 2) : 8) : 4, linhas = Math.ceil(N / cols), w = Math.min(W * .94, u * (larga ? 150 : 94)), h = Math.min(H * .94, u * ((larga ? 60 : 90) + linhas * 17)), X0 = W / 2 - w / 2, Y0 = H / 2 - h / 2;
       x.fillStyle = 'rgba(12,50,90,.55)'; x.fillRect(0, 0, W, H); x.fillStyle = '#fff'; caixa(x, X0, Y0, w, h, u * 7); x.fill();
-      const g = w / (cols + .6), r = Math.min(g * .4, u * 7.6), linhas = N / cols, y0 = Y0 + u * 4 + r;
+      const g = w / (cols + .6), r = Math.min(g * .4, u * (larga && linhas > 1 ? 6.6 : 7.6)), y0 = Y0 + u * 4 + r;
       AVENTURAS.forEach((q, i) => { const cx = X0 + g * (.8 + i % cols), cy = y0 + (i / cols | 0) * r * 2.6, feita = i < k || volta > 0 && i !== k, agora_ = i === k, pul = i === novo % N && novo >= 0 ? 1 + .14 * Math.abs(Math.sin(G.t * 5)) : agora_ ? 1 + .05 * Math.sin(G.t * 4) : 1;
         if (i % cols < cols - 1) { x.fillStyle = feita ? '#ffd23f' : '#dfe6f0'; caixa(x, cx + r, cy - u * .7, g - r * 2, u * 1.4, u * .7); x.fill(); }
         x.fillStyle = agora_ ? '#ffb52b' : feita ? '#ffd23f' : '#dfe6f0'; x.beginPath(); x.arc(cx, cy, r * pul, 0, 7); x.fill(); x.fillStyle = feita || agora_ ? q.cor : '#eef2f7'; x.beginPath(); x.arc(cx, cy, r * .82 * pul, 0, 7); x.fill(); x.globalAlpha = feita || agora_ ? 1 : .35; icone(x, q.ic, cx, cy, r * 1.15 * pul); x.globalAlpha = 1; if (feita) { x.fillStyle = '#2fbf5a'; x.beginPath(); x.arc(cx + r * .7, cy + r * .7, r * .36, 0, 7); x.fill(); icone(x, 'certo', cx + r * .7, cy + r * .7, r * .5); } });

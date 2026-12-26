@@ -5,7 +5,7 @@ import { criaJogo } from './jogo.js';
 import { som, configuraVoz, temVoz } from './som.js';
 import { ligaDupla, quemSou } from './ligacao.js';
 
-const VERSAO = '12'; // aparece na abertura; igual ao número do sw.js
+const VERSAO = '13'; // aparece na abertura; igual ao número do sw.js
 const $ = id => document.getElementById(id), tela3d = $('mundo'), hud = $('hud'), ctx = hud.getContext('2d');
 const url = new URLSearchParams(location.search), noQuadro = (() => { try { return self !== top; } catch { return true; } })();
 const eu = noQuadro ? null : quemSou(); // no modo de dois, quem joga neste aparelho

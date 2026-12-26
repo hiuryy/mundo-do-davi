@@ -78,7 +78,16 @@ export const FALAS = {
   borboletas: ['Pega as borboletas!', ['borboleta', 'mao']],
   cacada: ['Acha o X e cava o tesouro!', ['xis', 'bau']],
   arvore: ['Sobe na casa da árvore!', ['arvore', 'escorrega']],
-  florestaFim: ['A gente explorou a floresta toda!', ['estrela', 'folha']]
+  florestaFim: ['A gente explorou a floresta toda!', ['estrela', 'folha']],
+  mar: ['Olha! O fundo do mar!', ['peixe', 'estrela']],
+  perdidos: ['Os peixinhos se perderam! Leva eles para casa!', ['peixe', 'coracao']],
+  tartaruga: ['Sobe na tartaruga e passa nos aros!', ['tartaruga', 'estrela']],
+  polvo: ['O polvo quer estrelas! Conta comigo!', ['polvo', 'estrela']],
+  jatos: ['Pisa nas bolhas e sobe!', ['bolha', 'pulo']],
+  perola: ['Onde está a pérola? Olha bem!', ['concha']],
+  letras: ['Pega as letras na ordem e abre o baú!', ['letras', 'bau']],
+  baleia: ['Vamos passear de baleia!', ['baleia', 'coracao']],
+  marFim: ['A gente conheceu o mar inteiro!', ['estrela', 'peixe']]
 };
 export const AMIGOS = {
   tico: ['Oi! Eu sou o Tico, o pirata! Tem tesouro nessa pedra!', ['gema', 'picareta']],
