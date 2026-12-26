@@ -1,5 +1,6 @@
 // A ilha: chão, casinha, árvores, lugares das brincadeiras.
 import { T, malha, malhas, grupo, sorteio, junta, materialSombra } from './pecas.js';
+import { grades, pecasPontes, pontesDe } from './terras.js';
 import { sombra } from './bonecos.js';
 
 export const raioIlha = a => 27.5 + Math.sin(a * 3 + 1) * 1.6 + Math.sin(a * 5) * 1.1;
@@ -42,6 +43,9 @@ export function criaMundo(cfg) {
     if (i % 3) { const c = ['#ff7fb0', '#ffffff', '#ffd23f', '#9a7bff', '#ff7043'][i % 5]; P.push(['caixa', [.06, .3, .06], [x, .15, z], '#4aa83a'], ['redonda', [.26, .1, .26], [x, .32, z], c, , .05], ['caixa', [.1, .06, .1], [x, .39, z], c === '#ffd23f' ? '#ff8a3c' : '#ffe066']); }
     else for (const o of [-.1, 0, .1]) P.push(['espeto', [.1, .34, .1], [x + o, .15, z + o * .6], '#5bb843', [o * 2, .5, -o * 3]]);
   }
+  // pontes para as terras vizinhas e o caminho de pedras até elas
+  pecasPontes(P); grades('mundo', solidos);
+  for (const q of pontesDe('mundo')) { const fx = q.c, fz = q.meu + 1.5, d = Math.hypot(fx, fz); for (let s = 5.3, i = 0; s < d; s += 1.25, i++) P.push(['cil', [1.05, .08, .95], [fx / d * s, .012, fz / d * s], i % 2 ? '#fff1d6' : '#f7e2bd', [0, i, 0]]); }
   g.add(malhas(P)); P.length = 0;
 
   // árvores
@@ -54,7 +58,7 @@ export function criaMundo(cfg) {
     const c = { verde: '#3fae49', rosa: '#ff8fc0', amarelo: '#ffcf2e', limao: '#8ed63f' }[tipo], c2 = { verde: '#56c55e', rosa: '#ffb3d5', amarelo: '#ffe066', limao: '#a9e85c' }[tipo];
     P.push(['redonda', [2.3 * k, 1.5 * k, 2.2 * k], [x, 2.2 * k, z], c, , .4], ['redonda', [1.6 * k, 1.1 * k, 1.6 * k], [x + .15, 3.1 * k, z], c2, , .35], ['redonda', [.9 * k, .8 * k, .9 * k], [x - .9 * k, 2.6 * k, z + .6 * k], c2, , .25]);
   };
-  [[12, -16, 'amarelo', 1.1], [-12.4, -16.6, 'rosa', 1.1], [21.4, -3.2, 'verde'], [-22, -3, 'verde'], [-14.2, 16.2, 'rosa'], [-24.6, 9, 'limao'], [22.5, 11.5, 'verde'], [-12.5, -2, 'amarelo', .85], [12.6, 1.2, 'rosa', .85], [16.6, 16.4, 'limao', .8], [-20, -15.4, 'verde'], [19.6, -15.8, 'rosa']].forEach(a => arvore(...a));
+  [[12, -16, 'amarelo', 1.1], [-12.4, -16.6, 'rosa', 1.1], [21.4, -3.2, 'verde'], [-22, -3, 'verde'], [-14.2, 16.2, 'rosa'], [-24.6, 9, 'limao'], [22.5, 11.5, 'verde'], [-12.5, -2, 'amarelo', .85], [12.6, 1.2, 'rosa', .85], [16.6, 16.4, 'limao', .8], [-25, -11.4, 'verde'], [25, -7.4, 'rosa']].forEach(a => arvore(...a));
   [[23.6, 2.6], [-24.4, 4], [-3.6, 23.2], [12.8, 20.6], [-18, 20], [23.4, -9.6], [-24, -9.4]].forEach(([x, z]) => arvore(x, z, 'coco'));
   // pedras e moitas (bons esconderijos)
   const pedra = (x, z, s) => { P.push(['redonda', [1.7 * s, 1.1 * s, 1.2 * s], [x, .4 * s, z], '#a9b4c4', [0, .3, 0], .3], ['redonda', [.9 * s, .7 * s, .9 * s], [x + .8 * s, .25 * s, z + .25], '#c0cad8', [0, .8, 0], .2]); solido(x, z, 1.9 * s, 1.2 * s, 1.0 * s); sombraChao(x + .1, z - .25 * s, 2.7 * s, 1.7 * s); };
@@ -144,8 +148,8 @@ export function criaMundo(cfg) {
   // mar e nuvens
   const mar = new T.Mesh(new T.CircleGeometry(150, 40), new T.MeshBasicMaterial({ color: '#38c3dd' })); mar.rotation.x = -Math.PI / 2; mar.position.y = -.62; g.add(mar);
   const raso = new T.Mesh(new T.CircleGeometry(33, 40), new T.MeshBasicMaterial({ color: '#76e2e6' })); raso.rotation.x = -Math.PI / 2; raso.position.y = -.56; g.add(raso);
-  const NV = []; for (let i = 0; i < 9; i++) { const X = -60 + i * 15, Y = 7 + (i * 5) % 6, Z = -44 - (i * 7) % 16; NV.push(['redonda', [5, 1.4, 2.4], [X, Y, Z], '#fff', , .7], ['redonda', [2.8, 1.6, 2.2], [X - .6, Y + .8, Z], '#fff', , .7], ['redonda', [2.2, 1.2, 2], [X + 1.4, Y + .6, Z + .2], '#fff', , .6]); } const nuvens = malha(NV); g.add(nuvens);
-  const ilhota = malha([[-46, -52, 9, '#8fd07a'], [40, -58, 12, '#7cc56c'], [4, -70, 16, '#9ad98a'], [60, -30, 8, '#8fd07a'], [-66, -26, 10, '#7cc56c']].flatMap(([x, z, s, c]) => [['redonda', [s * 1.6, 2, s], [x, -.4, z], '#ffe6a8', , .8], ['redonda', [s * 1.2, s * .5, s * .7], [x, s * .2, z], c, , 1.6], ['redonda', [s * .6, s * .5, s * .5], [x + s * .2, s * .5, z], c, , 1.4]]), false); g.add(ilhota);
+  const NV = []; for (let i = 0; i < 9; i++) { const X = -60 + i * 15, Y = 17 + (i * 5) % 6, Z = -52 - (i * 7) % 16; NV.push(['redonda', [5, 1.4, 2.4], [X, Y, Z], '#fff', , .7], ['redonda', [2.8, 1.6, 2.2], [X - .6, Y + .8, Z], '#fff', , .7], ['redonda', [2.2, 1.2, 2], [X + 1.4, Y + .6, Z + .2], '#fff', , .6]); } const nuvens = malha(NV); g.add(nuvens);
+  const ilhota = malha([[-72, -58, 9, '#8fd07a'], [66, -84, 12, '#7cc56c'], [4, -132, 16, '#9ad98a'], [64, -22, 8, '#8fd07a'], [-62, -14, 10, '#7cc56c']].flatMap(([x, z, s, c]) => [['redonda', [s * 1.6, 2, s], [x, -.4, z], '#ffe6a8', , .8], ['redonda', [s * 1.2, s * .5, s * .7], [x, s * .2, z], c, , 1.6], ['redonda', [s * .6, s * .5, s * .5], [x + s * .2, s * .5, z], c, , 1.4]]), false); g.add(ilhota);
   const EP = []; for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, R = raioIlha(a) + 3.3; EP.push(['caixa', [2.2, .1, .34], [Math.cos(a) * R, -.5, Math.sin(a) * R], '#e9fdff', [0, -a + Math.PI / 2, 0]]); } const espuma = malha(EP); g.add(espuma);
 
   return { g, solidos, telhado, bolo, chamas, mar, raso, nuvens, ilhota, espuma, cama: { x: bx, y: .82, z: bz }, colchao: { x: bx + 2.6, y: .42, z: hz - 2.2 },

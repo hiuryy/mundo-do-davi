@@ -1,0 +1,54 @@
+// O mapa grande: onde fica cada terra e as pontes entre elas.
+// Cada terra tem as suas próprias contas (x, z); a posição dela no mapa entra só na hora de desenhar e de atravessar.
+const NORTE = -13.4, SUL = 12.6;
+export const TERRAS = {
+  mundo: { x: 0, z: 0, nome: 'Ilha do Davi', ic: 'casa', cor: '#5ac8fa' },
+  praca: { x: 20, z: -45, nome: 'Praça das Brincadeiras', ic: 'escorrega', cor: '#ff7a5c', lim: { x0: -17, x1: 17, z0: NORTE, z1: SUL } },
+  prima: { x: -23, z: -45, nome: 'Cantinho da Heloísa', ic: 'heloisa', cor: '#ff8fc0', lim: { x0: -15, x1: 15, z0: NORTE, z1: SUL } },
+  floresta: { x: -3, z: -84, nome: 'Floresta Encantada', ic: 'folha', cor: '#5fcf5a', lim: { x0: -18, x1: 18, z0: NORTE, z1: SUL } }
+};
+export const MEIA = 2; // metade da largura da ponte
+// e = eixo em que a ponte corre; c = a outra coordenada; p0 fica na terra a, p1 na terra b (tudo no mapa)
+export const PONTES = [
+  { a: 'mundo', b: 'praca', e: 'z', c: 20, p0: -17, p1: -45 + SUL },
+  { a: 'mundo', b: 'prima', e: 'z', c: -20, p0: -18, p1: -45 + SUL },
+  { a: 'prima', b: 'praca', e: 'x', c: -43.8, p0: -8, p1: 3 },
+  { a: 'praca', b: 'floresta', e: 'z', c: 8, p0: -45 + NORTE, p1: -84 + SUL },
+  { a: 'prima', b: 'floresta', e: 'z', c: -15, p0: -45 + NORTE, p1: -84 + SUL }
+];
+export const casa = id => TERRAS[id] ? id : 'mundo'; // jogos da ilha ficam na ilha
+const daqui = {}; for (const id in TERRAS) daqui[id] = PONTES.filter(p => p.a === id || p.b === id).map(p => {
+  const T = TERRAS[id], z = p.e === 'z', meu = p.a === id ? p.p0 : p.p1, la = p.a === id ? p.p1 : p.p0, o = z ? T.z : T.x, c = p.c - (z ? T.x : T.z);
+  const q = { p, para: p.a === id ? p.b : p.a, z, c, meu: meu - o, la: la - o, s: Math.sign(la - meu), meio: (meu + la) / 2 - o };
+  q.ponto = v => z ? { x: c, z: v } : { x: v, z: c }; q.ao = e => z ? e.z : e.x; q.de = e => z ? e.x : e.z; return q; });
+const abertas = new Set(['mundo']); export const abreTerra = id => abertas.add(id);
+export const pontesDe = id => daqui[id].filter(q => abertas.has(q.para));
+// está no corredor de alguma ponte desta terra?
+export function naPonte(id, x, z, folga = .1) { const e = { x, z }; for (const q of pontesDe(id)) if (Math.abs(q.de(e) - q.c) <= MEIA + folga) { const k = (q.ao(e) - q.meu) * q.s; if (k > -1.6 && k < Math.abs(q.la - q.meu) + 1.6) return q; } return null; }
+// grades dos dois lados da ponte, e muros da terra com um vão em cada ponte
+export function grades(id, L) { for (const q of pontesDe(id)) for (const s of [-1, 1]) { const c = q.c + s * (MEIA + .25), a = Math.min(q.meu, q.la), b = Math.max(q.meu, q.la); L.push(q.z ? { x0: c - .25, x1: c + .25, z0: a, z1: b, y0: 0, y1: 30 } : { x0: a, x1: b, z0: c - .25, z1: c + .25, y0: 0, y1: 30 }); } }
+export function muros(id, L) { const { x0, x1, z0, z1 } = TERRAS[id].lim;
+  for (const [z, v, s, a, b] of [[true, z0, -1, x0 - 4, x1 + 4], [true, z1, 1, x0 - 4, x1 + 4], [false, x0, -1, z0 - 4, z1 + 4], [false, x1, 1, z0 - 4, z1 + 4]]) {
+    const vaos = pontesDe(id).filter(q => q.z === z && Math.abs(q.meu - v) < .1).map(q => q.c).sort((m, n) => m - n); let de = a;
+    for (const c of [...vaos, null]) { const ate = c === null ? b : c - MEIA; const p0 = s < 0 ? v - 4 : v, p1 = s < 0 ? v : v + 4; L.push(z ? { x0: de, x1: ate, z0: p0, z1: p1, y0: 0, y1: 30 } : { x0: p0, x1: p1, z0: de, z1: ate, y0: 0, y1: 30 }); de = c + MEIA; } } }
+export const dentro = (id, x, z, f = 0) => { const l = TERRAS[id].lim; return x > l.x0 - f && x < l.x1 + f && z > l.z0 - f && z < l.z1 + f; };
+// chão de uma terra: grama no meio, areia em volta, cantos arredondados
+export function chao(P, id, sorte, [a, b], areia = ['#ffe6a8', '#ffdf98']) { const l = TERRAS[id].lim;
+  for (let i = Math.floor(l.x0 / 2) - 2; i <= Math.ceil(l.x1 / 2) + 2; i++) for (let j = Math.floor(l.z0 / 2) - 2; j <= Math.ceil(l.z1 / 2) + 2; j++) {
+    const x = i * 2, z = j * 2, d = Math.hypot(Math.max(l.x0 + 2 - x, 0, x - l.x1 + 2), Math.max(l.z0 + 2 - z, 0, z - l.z1 + 2)); if (d > 5.6) continue;
+    if (d > 3.3) P.push(['caixa', [2, 1.6, 2], [x, -.86 + sorte() * .04, z], (i + j) & 1 ? areia[0] : areia[1]]); else P.push(['topo', [2, 1, 2], [x, 0, z], (i + j) & 1 ? a : b]); }
+  P.push(['topo', [l.x1 - l.x0 + 17, 1, l.z1 - l.z0 + 17], [(l.x0 + l.x1) / 2, -.57, (l.z0 + l.z1) / 2], '#a6f0ee']); }
+// tábuas coloridas, corrimão e arco de balões nas duas pontas (contas do mapa)
+export function pecasPontes(P) { const cs = ['#ff4f5e', '#ffd23f', '#33b6ff', '#5fcf5a', '#ff8fd8'];
+  for (const p of PONTES) { if (!abertas.has(p.a) || !abertas.has(p.b)) continue; const z = p.e === 'z', s = Math.sign(p.p1 - p.p0), n = Math.round(Math.abs(p.p1 - p.p0)), at = (k, l, y) => z ? [p.c + l, y, p.p0 + s * k] : [p.p0 + s * k, y, p.c + l], tam = (l, h, c) => z ? [l, h, c] : [c, h, l];
+    for (let k = 0; k <= n; k++) P.push(['caixa', tam(MEIA * 2 + .3, .16, .88), at(k, 0, -.02 + (k % 2) * .012), k % 2 ? '#d99a5b' : '#c98448']);
+    for (const l of [-1, 1]) { for (let k = 0; k <= n; k += 2) P.push(['redonda', [.3, 1.1, .3], at(k, l * (MEIA + .2), .5), cs[(k / 2) % 5], , .08]); for (const y of [.55, .92]) P.push(['caixa', tam(.12, .12, n), at(n / 2, l * (MEIA + .2), y), '#fff']); for (let k = 3; k < n; k += 5) P.push(['redonda', [.4, 1.3, .4], at(k, l * (MEIA + .2), -.6), '#9a6238', , .08]); }
+    for (const k of [1, n - 1]) for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; P.push(['bola', [.66, .66, .66], at(k + (i % 2) * .12, Math.cos(a) * (MEIA + .35), .5 + Math.sin(a) * 3.1), cs[i % 5]]); } } }
+// por qual ponte sair daqui para chegar lá
+export function caminho(de, para) { const F = [[de, null]], visto = { [de]: 1 }; while (F.length) { const [t, q0] = F.shift(); if (t === para) return q0; for (const q of pontesDe(t)) if (!visto[q.para]) { visto[q.para] = 1; F.push([q.para, q0 || q]); } } return null; }
+// se tem algo alto no meio do caminho, devolve a quina por onde dá a volta
+const corta = (s, m, x, z, X, Z) => { let a = 0, b = 1; for (const [o, d, p, q] of [[x, X - x, s.x0 - m, s.x1 + m], [z, Z - z, s.z0 - m, s.z1 + m]]) { if (Math.abs(d) < 1e-6) { if (o <= p || o >= q) return 2; continue; } const t = (p - o) / d, u = (q - o) / d; a = Math.max(a, Math.min(t, u)); b = Math.min(b, Math.max(t, u)); } return a < b ? a : 2; };
+export function desvia(L, x, z, X, Z) {
+  const T = L.filter(s => s.y1 > .6 && s.y0 < 1), D = Math.hypot(X - x, Z - z); let no = null, k = 2; for (const s of T) { const t = corta(s, .45, x, z, X, Z); if (t < k && t * D < 9) { k = t; no = s; } } if (!no) return null;
+  let q = null, m = 1e9; for (const a of [no.x0 - .8, no.x1 + .8]) for (const b of [no.z0 - .8, no.z1 + .8]) { if (T.some(s => a > s.x0 - .4 && a < s.x1 + .4 && b > s.z0 - .4 && b < s.z1 + .4)) continue; const d = Math.hypot(a - x, b - z) + Math.hypot(a - X, b - Z) + (corta(no, .3, x, z, a, b) < 1 ? 20 : 0); if (d < m) { m = d; q = { x: a, z: b }; } }
+  return q; }

@@ -68,6 +68,9 @@ export const som = {
       chute: () => { N(50, .13, 'sine', .75, 0, -14); C(.04, .5, 800); }, quica: () => N(55, .08, 'sine', .4, 0, -7), estouro: () => { C(.05, 1, 1500); C(.12, .6, 3400, .01); N(81, .07, 'square', .14, 0, -20); },
       bolha: () => [0, 1, 2].forEach(i => N(70 + i * 5, .1, 'sine', .32, i * .06, 6)), plof: () => { C(.25, .7, 700); N(62, .3, 'sine', .5, 0, -20); N(50, .2, 'sine', .4, .22, 9); },
       motor: () => { N(45 + k * 5, .24, 'sawtooth', .09, 0, 2); N(57 + k * 5, .22, 'square', .03, 0, 2); }, desvia: () => { C(.16, .5, 1900); N(64, .12, 'triangle', .2, 0, 5); }, batida: () => { C(.18, .8, 500); N(58, .35, 'triangle', .45, 0, -14); N(70, .2, 'square', .1, .08, -10); }, turbo: () => { N(48, .6, 'sawtooth', .16, 0, 24); C(.6, .5, 1400); }, buzina: () => { N(65, .12, 'square', .13); N(69, .22, 'square', .13, .15); },
+      // brinquedos da praça
+      passagem: () => { C(.7, .3, 900); [60, 67, 72, 79].forEach((n, i) => N(n, .25, 'sine', .22, i * .1, 5)); }, trampolim: () => { N(43 + k * 3, .4, 'triangle', .55, 0, 22); C(.06, .3, 500); }, bolinhas: () => { for (let i = 0; i < 4; i++) { N(76 + R() * 16, .04, 'sine', .22, i * .035, -6); C(.02, .25, 2600 + R() * 1500, i * .035); } },
+      degrau: () => { C(.04, .4, 700); N(60 + k * 2, .1, 'triangle', .3); }, desce: () => { C(.9, .45, 1300); N(84, .95, 'sine', .28, 0, -22); }, balanco: () => { C(.35, .22, 650); N(57, .3, 'sine', .12, 0, k ? 4 : -4); }, gangorra: () => { N(k ? 55 : 48, .22, 'triangle', .5, 0, k ? 15 : -8); C(.08, .4, 420); },
       // bichos e gente
       latido: () => { N(63, .1, 'sawtooth', .28, 0, -9); C(.08, .5, 1000); N(65, .11, 'sawtooth', .28, .19, -11); C(.08, .5, 1100, .19); }, latidinho: () => { N(77, .07, 'sawtooth', .18, 0, -7); C(.05, .3, 2000); N(79, .08, 'sawtooth', .18, .13, -9); C(.05, .3, 2100, .13); },
       bicho: () => [() => { N(93, .09, 'sine', .4, 0, 5); N(95, .09, 'sine', .4, .13, 5); }, () => { N(74, .16, 'triangle', .35, 0, 7); N(81, .28, 'triangle', .3, .14, -9); }, () => { N(50, .14, 'square', .16, 0, 6); N(50, .2, 'square', .16, .2, 4); }, () => { N(67, .5, 'sawtooth', .08, 0, -3); N(67, .5, 'triangle', .3, 0, -3); }, () => [0, 1, 2].forEach(i => N(84 + i * 3, .06, 'triangle', .35, i * .08, -5))][k % 5](),
@@ -148,6 +151,7 @@ async function toca_(u, F) {
 }
 function baixa(s) { if (!ac || !musicaG) return; try { const g = musicaG.gain, t = ac.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(.07, t, .06); g.setTargetAtTime(VOL_MUSICA, t + s, .3); } catch {} } // a música abaixa enquanto alguém fala
 function sintetiza(F) {
+  if (F.id && gravadas.length && !gravadas.includes(F.id)) { som.toca('psiu'); return; } // frase que a Heloísa ainda não gravou: só o balão com a figura, sem voz de robô
   const S = sintese(), tem = achaVozSegura(); let texto = F.texto.replace(/(hi){2,}!?\s*|^(boing|bip bip)!\s*/gi, ''); if (!texto.trim()) return;
   if (S && globalThis.SpeechSynthesisUtterance && (voz || !tem) && falhas < 3) try {
     const u = atual = new SpeechSynthesisUtterance(texto); if (voz) u.voice = voz; u.lang = voz?.lang || 'pt-BR'; u.pitch = F.tom; u.rate = ritmoVoz; u.volume = 1; let ok = false;

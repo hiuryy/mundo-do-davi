@@ -127,11 +127,14 @@ export function crianca(o, menina) {
       if (ent.pose === 'aceno') bracos[1].rotation.set(0, 0, 2.6 + Math.sin(t * 9) * .35);
       if (ent.pose === 'aponta') bracos[1].rotation.set(-1.55 + Math.sin(t * 6) * .12, 0, 0);
       if (ent.pose === 'festa') { bracos[0].rotation.z = -2.6 + Math.sin(t * 9) * .3; bracos[1].rotation.z = 2.6 - Math.sin(t * 9) * .3; corpo.position.y = Math.abs(Math.sin(t * 6)) * .25; }
+      if (ent.pose === 'surpresa') { bracos[0].rotation.set(-2.3, .35, 0); bracos[1].rotation.set(-2.3, -.35, 0); corpo.rotation.x = -.12; corpo.position.y = Math.abs(Math.sin(t * 5)) * .1; }
+      if (ent.pose === 'risada') { bracos[0].rotation.set(-1, .7, 0); bracos[1].rotation.set(-1, -.7, 0); corpo.rotation.x = .16 + Math.sin(t * 13) * .07; cabeca.rotation.x = -.2 + Math.sin(t * 13) * .1; corpo.position.y = Math.abs(Math.sin(t * 13)) * .05; }
+      if (ent.pose === 'danca') { const b = t * 5.2, l = Math.sin(b), u = Math.sin(b / 2) > 0; corpo.rotation.set(0, l * .35, l * .13); corpo.position.y = Math.abs(l) * .13; bracos[0].rotation.set(0, 0, u ? -2.4 + l * .4 : -.7); bracos[1].rotation.set(0, 0, u ? .7 : 2.4 + l * .4); pernas[0].rotation.x = Math.max(0, l) * -.7; pernas[1].rotation.x = Math.min(0, l) * .7; cabeca.rotation.z = -l * .16; }
       if (ent.pose === 'esconde') { bracos[0].rotation.set(-2.2, .5, 0); bracos[1].rotation.set(-2.2, -.5, 0); }
       if (ent.pose === 'senta') { pernas[0].rotation.x = pernas[1].rotation.x = -1.5; bracos[0].rotation.x = bracos[1].rotation.x = -1.1; corpo.position.y = -.25; }
       if (ent.pose === 'dorme') { corpo.rotation.x = -Math.PI / 2; corpo.position.y = .22; tronco.scale.z = 1 + Math.sin(t * 1.4) * .05; }
       pisca -= dt; if (pisca < 0) pisca = 2 + Math.random() * 3;
-      olhos.scale.y = ent.pose === 'dorme' || ent.pose === 'esconde' || pisca < .12 ? .12 : 1;
+      olhos.scale.y = ent.pose === 'dorme' || ent.pose === 'esconde' || pisca < .12 ? .12 : ent.pose === 'risada' ? .3 : ent.pose === 'surpresa' ? 1.25 : 1;
     }
   };
   return ent;

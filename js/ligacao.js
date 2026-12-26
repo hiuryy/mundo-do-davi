@@ -4,7 +4,7 @@ import { criaRede } from './rede.js';
 import { criaVoz } from './voz.js';
 import { abrePainel } from './painel.js';
 
-const ARQ = 'dois-jogadores.txt', CHAVE = 'jogo-ilha-dupla', NOVA = 'jogo-ilha-dupla-nova', VIU = 'jogo-ilha-dupla-viu', PRECISA = ['apiKey', 'databaseURL', 'projectId', 'appId'];
+const ARQ = 'dois-jogadores.txt', CHAVE = 'jogo-ilha-dupla', NOVA = 'jogo-ilha-dupla-nova', VIU = 'jogo-ilha-dupla-viu-9', PRECISA = ['apiKey', 'databaseURL', 'projectId', 'appId'];
 export function leConf(t) { const o = {}; for (const [, k, v] of String(t || '').matchAll(/(\w+)["']?\s*:\s*["'“”]([^"'“”\n]+)["'“”]/g)) if (['apiKey', 'authDomain', 'databaseURL', 'projectId', 'appId'].includes(k)) o[k] = v.trim(); return o.apiKey ? o : null; } // só o que o jogo usa: nada de estatísticas
 export function quemSou() { try { const o = JSON.parse(localStorage.getItem(CHAVE)); return o && ['davi', 'heloisa'].includes(o.quem) && /^[A-Z0-9]{4,40}$/.test(o.codigo) ? { quem: o.quem, codigo: o.codigo } : null; } catch { return null; } }
 
@@ -18,12 +18,18 @@ export function ligaDupla(G, cfg, eu, { fazRede = criaRede, busca = u => fetch(u
   }
   function liga() {
     if (!D || rede || !comecou || !conf || falta) return;
-    rede = fazRede({ conf, ...eu, aoMudar: s => { D.voz?.muda(s === 'junto'); D.muda(s); }, aoEstado: D.recebe, aoMundo: D.recebeMundo, aoSinal: m => D.voz?.recebe(m), publica: D.publica });
-    D.manda = o => rede.envia(o); D.mexe = (c, v) => rede.mundo(c, v); D.voz = navigator.mediaDevices?.getUserMedia ? criaVoz({ quem: eu.quem, sinal: rede.sinal, toca }) : null; rede.liga();
+    rede = fazRede({ conf, ...eu, aoMudar: s => { D.muda(s); try { D.voz?.muda(s === 'junto'); } catch (e) { console.warn(e); } }, aoEstado: D.recebe, aoMundo: D.recebeMundo, aoSinal: m => D.voz?.recebe(m), publica: D.publica });
+    D.manda = o => rede.envia(o); D.mexe = (c, v) => rede.mundo(c, v); try { D.voz = navigator.mediaDevices?.getUserMedia ? criaVoz({ quem: eu.quem, sinal: rede.sinal, toca }) : null; } catch { D.voz = null; } rede.liga(); // sem voz, os dois se veem do mesmo jeito
   }
+  const nomes = { davi: cfg.nome || 'Davi', heloisa: cfg.prima.nome };
+  const ONDE = { ok: 'jogando, movimento chegando', fora: 'conectado, mas na tela de abertura: toque no play lá', mudo: 'conectado, mas o movimento não está chegando', ligando: 'conectado, esperando o movimento' };
+  // a telinha conta como está cada aparelho, para o adulto saber em qual mexer
+  const linhas = () => { if (!eu || !D) return []; const s = situacao(), c = D.contato(), o = D.outro, l = [`Este aparelho: ${nomes[eu.quem]}, versão ${G.versao}, ${s === 'junto' || s === 'sozinho' ? 'conectado' : 'ainda não conectado'}.`];
+    if (s === 'sozinho') l.push(`Outro aparelho: ${nomes[D.icone]} ainda não entrou com este código.`); else if (s === 'junto') l.push(`Outro aparelho: ${nomes[D.icone]}, ${o && !o.V ? 'com uma versão antiga do jogo: feche e abra de novo lá' : (o?.V ? `versão ${o.V}, ` : '') + ONDE[c]}.`);
+    if (rede?.saude?.detalhe) l.push(`Último aviso do banco: ${rede.saude.detalhe}`); return l; };
   const grava = v => { try { v ? (localStorage.setItem(CHAVE, JSON.stringify(v)), sessionStorage.setItem(NOVA, '1')) : localStorage.removeItem(CHAVE); } catch { } };
   const troca = async v => { G.salva(); grava(v); await Promise.race([rede?.desliga(), new Promise(r => setTimeout(r, 1500))]); recarrega(); };
-  function abre() { try { localStorage.setItem(VIU, '1'); } catch { } G.soltaTudo(); acha().then(liga); abrePainel({ atual: eu, situacao, nomes: { davi: cfg.nome || 'Davi', heloisa: cfg.prima.nome }, salvar: troca, sair: () => troca(null) }); }
+  function abre() { try { localStorage.setItem(VIU, '1'); } catch { } G.soltaTudo(); acha().then(liga); abrePainel({ atual: eu, situacao, linhas, nomes, salvar: troca, sair: () => troca(null) }); }
   G.abreDupla = abre; // sempre na abertura: se faltar algo, a telinha diz o motivo
   // quem vai direto ao play vê a pergunta uma única vez em cada aparelho, e só quando o modo de dois está preparado
   const pergunta = () => { try { if (eu || !conf || falta || localStorage.getItem(VIU)) return; } catch { return; } abre(); };
@@ -32,5 +38,5 @@ export function ligaDupla(G, cfg, eu, { fazRede = criaRede, busca = u => fetch(u
   let nova = false; try { nova = !!eu && sessionStorage.getItem(NOVA) === '1'; sessionStorage.removeItem(NOVA); } catch { }
   if (nova) comecou = true;
   const pronto = acha().then(() => { liga(); if (nova) abre(); }); addEventListener('online', () => acha().then(liga));
-  return { D, pronto, some() { D?.fora(); D?.voz?.cala(); }, get rede() { return rede; } };
+  return { D, pronto, some() { D?.fora(); D?.voz?.cala(); rede?.pausa?.(); }, volta() { rede?.volta?.(); }, get rede() { return rede; } };
 }

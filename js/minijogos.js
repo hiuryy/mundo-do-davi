@@ -7,14 +7,14 @@ import { icone, caixa } from './icones.js';
 
 const CORES = ['#ff4f5e', '#ff9f1c', '#ffd23f', '#5fcf5a', '#33b6ff', '#9a7bff'];
 const M4 = new T.Matrix4();
-const poe = (e, x, y, z, ang, pose = '') => Object.assign(e, { x, y, z, ang, pose, vy: 0, chao: true, salto: null, alvo: null, v: 0 });
-const cena = G => { const g = grupo(); g.visible = false; G.cena.add(g); return g; };
-const abre = (G, g) => { G.mundo.g.visible = false; g.visible = true; G.corta0 = true; };
-const tempo = (J, s, f) => J.fila.push({ t: s, f });
-const fila = (J, dt) => { for (let i = J.fila.length - 1; i >= 0; i--) if ((J.fila[i].t -= dt) <= 0) J.fila.splice(i, 1)[0].f(); };
-const fimJunto = (G, J, s) => { let n = 0; const sai = () => G.junto() && !G.par.k?.f && n++ < 20 ? tempo(J, 1, sai) : G.volta(true); tempo(J, s, sai); }; // quem chega primeiro espera um pouco pelo outro
-const lado = (G, davi, heloisa) => G.dupla?.quem === 'heloisa' ? heloisa : davi;
-const mao = (G, x, X, Y) => { const s = Math.abs(Math.sin(G.t * 4)); icone(x, 'dedo', X + G.u * 2, Y + G.u * (3 + s * 3), G.u * 13); };
+export const poe = (e, x, y, z, ang, pose = '') => Object.assign(e, { x, y, z, ang, pose, vy: 0, chao: true, salto: null, alvo: null, v: 0 });
+export const cena = G => { const g = grupo(); g.visible = false; G.cena.add(g); return g; };
+export const abre = (G, g) => { G.mundo.g.visible = false; g.visible = true; G.corta0 = true; };
+export const tempo = (J, s, f) => J.fila.push({ t: s, f });
+export const fila = (J, dt) => { for (let i = J.fila.length - 1; i >= 0; i--) if ((J.fila[i].t -= dt) <= 0) J.fila.splice(i, 1)[0].f(); };
+export const fimJunto = (G, J, s) => { let n = 0; const sai = () => G.junto() && !G.par.k?.f && n++ < 20 ? tempo(J, 1, sai) : G.volta(true); tempo(J, s, sai); }; // quem chega primeiro espera um pouco pelo outro
+export const lado = (G, davi, heloisa) => G.dupla?.quem === 'heloisa' ? heloisa : davi;
+export const mao = (G, x, X, Y) => { const s = Math.abs(Math.sin(G.t * 4)); icone(x, 'dedo', X + G.u * 2, Y + G.u * (3 + s * 3), G.u * 13); };
 
 // ───────── Ovo surpresa: um bichinho novo por dia ─────────
 const ovo = { toqueLargo: true, fila: [],
@@ -31,7 +31,7 @@ const ovo = { toqueLargo: true, fila: [],
   entra(G) { const L = LUGARES.ovo, z = L.z - 1.4; ovo.n = 0; ovo.nasceu = null; ovo.treme = 0; ovo.k = 0; ovo.fila = []; ovo.raxas.forEach(r => r.visible = false); ovo.m.visible = true;
     poe(G.heroi, L.x - 2.1, 0, z + 1, .9); poe(G.prima, L.x + 2.1, 0, z + 1, -.9, 'aponta'); G.caes.forEach((c, i) => poe(c, L.x + (i ? 3.4 : -3.5), 0, z + 1.5, i ? -1 : 1, 'senta')); ovo.passo(G, 0); G.corta0 = true; G.diz('ovoToca'); },
   toca(G) { if (ovo.nasceu) { ovo.nasceu.feliz = 1; G.coracao(ovo.nasceu.x, 1.6, ovo.nasceu.z); som.toca('bicho', ovo.qual % 5); return; }
-    ovo.n++; ovo.treme = 1; som.toca('casca', ovo.n); if (ovo.n === 3) G.diz('ovoQuase'); G.confete(ovo.m.position.x, 1.4, ovo.m.position.z + .7, 8, 2.5); if (ovo.raxas[ovo.n - 1]) ovo.raxas[ovo.n - 1].visible = true; if (ovo.n >= 5) ovo.nasce(G); },
+    ovo.n++; ovo.treme = 1; som.toca('casca', ovo.n); if (ovo.n === 3) G.diz('ovoQuase'); if (ovo.n === 4) G.heroi.pose = G.prima.pose = 'surpresa'; G.confete(ovo.m.position.x, 1.4, ovo.m.position.z + .7, 8, 2.5); if (ovo.raxas[ovo.n - 1]) ovo.raxas[ovo.n - 1].visible = true; if (ovo.n >= 5) ovo.nasce(G); },
   resumo: () => ({ n: ovo.n }),
   escolhe(G) { const S = G.S, falta = BICHOS.map((_, i) => i).filter(i => !S.bichos.includes(i)); return falta.length ? falta[(G.numDia() * 5 + S.bichos.length) % falta.length] : BICHOS.length + G.numDia() % BICHOS.length; },
   nasce(G) { const S = G.S, L = LUGARES.ovo, z = L.z - 1.4, i = G.partida?.q ?? ovo.escolhe(G);
@@ -49,7 +49,7 @@ const ovo = { toqueLargo: true, fila: [],
 // ───────── Pular nas nuvens: sequência de blocos sobre a geleia ─────────
 const PL = { L: [], base: -60, ilha: false };
 const pular = { fisica: true, sombras(G, poe) { for (const e of [G.heroi, G.prima, ...G.caes]) { const h = G.chaoEm(e, PL.L, -60); if (h > -50) poe(e.x, h, e.z, .95); } }, ceu: ['#b9a6ff'], fila: [],
-  prepara(G) { const g = pular.g = cena(G);
+  monta(G) { const g = pular.g = cena(G);
     const gel = new T.Mesh(new T.PlaneGeometry(240, 120, 1, 1), new T.MeshBasicMaterial({ color: '#ff8fd0' })); gel.rotation.x = -Math.PI / 2; gel.position.set(40, -3.2, 0); g.add(gel);
     const p = []; const r = sorteio(5); for (let i = 0; i < 60; i++) p.push(['redonda', [1.5 + r() * 3, .3, 1 + r() * 2], [-14 + r() * 100, -3.15, -24 + r() * 32], r() > .5 ? '#ffa8dc' : '#ff7cc4', , .14]);
     for (let i = 0; i < 16; i++) { const X = -14 + i * 7, Z = -13 - r() * 14, Y = -1 + r() * 9; p.push(['redonda', [5, 1.4, 2], [X, Y, Z], '#fff', , .7], ['redonda', [2.6, 1.5, 1.9], [X - .5, Y + .8, Z], '#fff', , .7], ['redonda', [2, 1.1, 1.8], [X + 1.4, Y + .5, Z], '#fff', , .55]); }
@@ -94,8 +94,8 @@ const pular = { fisica: true, sombras(G, poe) { for (const e of [G.heroi, G.prim
 
 // ───────── Mina: quebrar pedras e achar o tesouro ─────────
 const MX = 7, MY = 4, MZ = 2, GEMAS = ['#35d0ff', '#ff5aa5', '#5fe07a', '#ffd23f', '#b58cff', '#ff7a3c'];
-const mina = { toqueLargo: true, sombras(G, poe) { [G.heroi, G.prima, ...G.caes].forEach(e => poe(e.x, 0, e.z, 1)); if (mina.fim) poe(0, 0, 1.2, 3, 2); }, ceu: ['#4b3f72'], fila: [],
-  prepara(G) { const g = mina.g = cena(G), p = [], r = sorteio(9);
+const mina = { soltas: () => [...mina.geo, ...mina.geoG], toqueLargo: true, sombras(G, poe) { [G.heroi, G.prima, ...G.caes].forEach(e => poe(e.x, 0, e.z, 1)); if (mina.fim) poe(0, 0, 1.2, 3, 2); }, ceu: ['#4b3f72'], fila: [],
+  monta(G) { const g = mina.g = cena(G), p = [], r = sorteio(9);
     p.push(['redonda', [22, 1, 14], [0, -.5, 0], '#7a6a94', , .2]); for (let i = 0; i < 14; i++) p.push(['redonda', [1.6 + r() * 1.4, .12, 1 + r()], [-8 + r() * 16, .02, -1 + r() * 7], '#8a7aa6', , .05]);
     for (const s of [-1, 1]) { p.push(['redonda', [5, 9, 5], [s * 6.6, 3.4, -4.6], '#6a5a86', , 1], ['redonda', [3, 4, 3], [s * 7.8, 1.6, -1.4], '#5d4f78', , .8]); p.push(['caixa', [.5, 5.6, .5], [s * 4, 2.6, -1.9], '#b97a48'], ['cone', [.6, .9, .6], [s * 6.6, .4, 1.4], '#8ff0ff'], ['cone', [.4, .6, .4], [s * 7.1, .3, 1.8], '#ff9fe0']); p.push(['redonda', [.3, .5, .3], [s * 3.4, 4.4, -1.6], '#ffe28a', , .1]); }
     p.push(['redonda', [9.2, .6, .7], [0, 5.2, -1.9], '#a8683a', , .12], ['caixa', [20, 10, .6], [0, 3, -5.6], '#3a3158']); g.add(malha(p));
@@ -164,8 +164,8 @@ const blocos = { toqueLargo: true, fila: [], cor: 0,
 
 // ───────── Corrida de carrinho: três pistas, ninguém perde ─────────
 const PISTA = [-3, 0, 3];
-const corrida = { toqueLargo: true, sombras(G, poe) { poe(corrida.x, 0, 0, 2.6, 3.8); poe(corrida.x2, 0, corrida.carro2.position.z, 2.6, 3.8); let n = 0; for (const o of corrida.lin) for (const i of o.it) if (i.m.visible && !i.voa && i.tipo !== 'turbo' && i.m.position.z > -45 && n++ < 24) poe(i.m.position.x, 0, i.m.position.z, i.tipo === 'est' ? .8 : 1.8); }, fila: [],
-  prepara(G) { const g = corrida.g = cena(G); corrida.per = 24; const p = [], r = sorteio(3); p.push(['caixa', [90, 1, 240], [0, -.62, -80], '#7fd957']); p.push(['caixa', [10.4, .3, 240], [0, -.16, -80], '#5d6680']);
+const corrida = { soltas: () => [corrida.geoCone, corrida.geoGel, corrida.geoTurbo], toqueLargo: true, sombras(G, poe) { poe(corrida.x, 0, 0, 2.6, 3.8); poe(corrida.x2, 0, corrida.carro2.position.z, 2.6, 3.8); let n = 0; for (const o of corrida.lin) for (const i of o.it) if (i.m.visible && !i.voa && i.tipo !== 'turbo' && i.m.position.z > -45 && n++ < 24) poe(i.m.position.x, 0, i.m.position.z, i.tipo === 'est' ? .8 : 1.8); }, fila: [],
+  monta(G) { const g = corrida.g = cena(G); corrida.per = 24; const p = [], r = sorteio(3); p.push(['caixa', [90, 1, 240], [0, -.62, -80], '#7fd957']); p.push(['caixa', [10.4, .3, 240], [0, -.16, -80], '#5d6680']);
     const q = []; for (let b = -6; b < 2; b++) { const z = b * 24; for (let i = 0; i < 6; i++) { q.push(['caixa', [.26, .04, 2], [-1.5, .02, z + i * 4], '#fff'], ['caixa', [.26, .04, 2], [1.5, .02, z + i * 4], '#fff']); for (const s of [-1, 1]) q.push(['redonda', [.6, .3, 2], [s * 5.3, .05, z + i * 4], '#fff', , .1], ['redonda', [.6, .3, 2], [s * 5.3, .05, z + i * 4 + 2], '#ff4f5e', , .1]); }
       for (const [x, dz, t] of [[-9, 2, 0], [-13, 12, 1], [9, 8, 2], [13.5, 19, 0], [-17, 20, 2], [18, 3, 1]]) { const c = [['#3fae49', '#56c55e'], ['#ff8fc0', '#ffb3d5'], ['#ffcf2e', '#ffe066']][t]; q.push(['redonda', [.6, 2, .6], [x, .8, z + dz], '#9a6238', , .1], ['redonda', [2.8, 1.9, 2.6], [x, 2.5, z + dz], c[0], , .5], ['redonda', [1.8, 1.3, 1.8], [x + .2, 3.7, z + dz], c[1], , .4]); }
       for (const x of [-7, 7.3, -10.5, 11]) q.push(['redonda', [.4, .3, .4], [x, .1, z + 5 + Math.abs(x)], CORES[Math.abs(Math.round(x)) % 6], , .1]); }

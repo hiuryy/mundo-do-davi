@@ -1,11 +1,16 @@
 // O coração do jogo: mundo aberto, personagens, câmera, toques e telas.
-import { T, material, materialCor, materialSombra, luz, junta, grupo, malha, rumo, giro, limita, mistura, sorteio } from './pecas.js';
+import { T, material, materialCor, materialSombra, luz, junta, grupo, malha, limpa, rumo, giro, limita, mistura, sorteio } from './pecas.js';
 import { crianca, cachorro, bichinho, amigos, ROUPAS, BICHOS } from './bonecos.js';
 import { criaMundo, LUGARES, raioIlha } from './mundo.js';
 import { som, fala, calar, falando, temGravacao } from './som.js';
 import { icone, botao, caixa } from './icones.js';
 import { FALAS, AMIGOS } from './falas.js';
 import { JOGOS } from './minijogos.js';
+import { REGIOES } from './regioes.js';
+import './cantinho.js';
+import './floresta.js';
+import { criaAventuras } from './aventuras.js';
+import { TERRAS, MEIA, casa, naPonte, pontesDe, caminho, dentro, desvia } from './terras.js';
 
 const GRAV = 24, PULO = 8.7;
 export const VEL = 5.2;
@@ -22,7 +27,10 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   const numDia = d => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
 
   // ── progresso, guardado só neste aparelho ──
-  const S = G.S = Object.assign({ dia: '', feitos: [], bichos: [], nivel: {}, blocos: [], horta: [], roupa: 0, estrelas: 0, pegas: [], amigos: [], viuAndar: false, jogado: 0, ultimo: 0, dormeAte: 0, presenteAno: 0 }, disco.le() || {});
+  // Campo novo entra em PADRAO: progresso antigo recebe o valor inicial e nada do que ele já ganhou se perde.
+  const PADRAO = { versao: 3, dia: '', feitos: [], bichos: [], nivel: {}, blocos: [], horta: [], roupa: 0, estrelas: 0, pegas: [], amigos: [], viuAndar: false, jogado: 0, ultimo: 0, dormeAte: 0, presenteAno: 0, regioes: {}, trofeus: [], aventura: {} };
+  const tipo = v => Array.isArray(v) ? 'lista' : v === null ? 'nada' : typeof v, lido = disco.le();
+  const S = G.S = Object.assign({}, PADRAO, tipo(lido) === 'object' ? lido : {}); for (const k in PADRAO) if (tipo(S[k]) !== tipo(PADRAO[k])) S[k] = PADRAO[k]; S.versao = PADRAO.versao;
   G.salva = () => { S.ultimo = agora(); disco.grava(S); };
   function viraDia() {
     const h = chave(hojeD()); if (S.dia === h) return false;
@@ -41,10 +49,10 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   const temPresente = () => { const a = periodoFesta(); return a && S.presenteAno !== a; };
 
   // ── cena ──
-  const cena = G.cena = new T.Scene(), cam = G.cam = new T.PerspectiveCamera(42, 1.6, .5, 130);
+  const cena = G.cena = new T.Scene(), cam = G.cam = new T.PerspectiveCamera(42, 1.6, .5, 130); G.zona = 'mundo'; G.off = TERRAS.mundo;
   cena.fog = new T.Fog('#9fe3ff', 40, 105); cena.background = new T.Color('#8fdcff');
   const sol = new T.Color(), ceu = new T.Color();
-  const mundo = G.mundo = criaMundo(cfg); cena.add(mundo.g);
+  const TODAS = ['mundo', ...Object.keys(REGIOES)]; const mundo = G.mundo = criaMundo(cfg); cena.add(mundo.g);
 
   const heroi = G.heroi = crianca(eu, soH), prima = G.prima = crianca(dela, !soH), caes = G.caes = cfg.cachorros.map(cachorro);
   const vista = () => heroi.vestir(ROUPAS[S.roupa % ROUPAS.length] || eu.camisa); vista();
@@ -57,10 +65,10 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   S.bichos.slice(-12).forEach(i => G.poeBicho(i));
 
   // círculos no chão marcando as brincadeiras
-  const aneis = {}; const geoAnel = new T.RingGeometry(1.0, 1.32, 36), geoDisco = new T.CircleGeometry(1.0, 32);
+  const aneis = G.aneis = {}; const geoAnel = new T.RingGeometry(1.0, 1.32, 36), geoDisco = new T.CircleGeometry(1.0, 32);
+  G.fazAnel = cor => { const g = grupo(new T.Mesh(geoAnel, new T.MeshBasicMaterial({ color: cor, transparent: true, opacity: .95 })), new T.Mesh(geoDisco, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .45, depthWrite: false }))); g.rotation.x = -Math.PI / 2; return g; };
   for (const id of Object.keys(COR)) {
-    const L = LUGARES[id], g = grupo(new T.Mesh(geoAnel, new T.MeshBasicMaterial({ color: COR[id], transparent: true, opacity: .95 })), new T.Mesh(geoDisco, new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .45, depthWrite: false })));
-    g.rotation.x = -Math.PI / 2; g.position.set(L.x, id === 'cama' || id === 'roupa' ? .22 : .1, L.z + (id === 'bolo' ? 3.1 : id === 'cama' ? 1 : id === 'roupa' ? .6 : 0)); if (id === 'cama' || id === 'roupa') g.scale.setScalar(.7); else if (id === 'bolo') g.scale.setScalar(.8);
+    const L = LUGARES[id], g = G.fazAnel(COR[id]); g.position.set(L.x, id === 'cama' || id === 'roupa' ? .22 : .1, L.z + (id === 'bolo' ? 3.1 : id === 'cama' ? 1 : id === 'roupa' ? .6 : 0)); if (id === 'cama' || id === 'roupa') g.scale.setScalar(.7); else if (id === 'bolo') g.scale.setScalar(.8);
     mundo.g.add(g); aneis[id] = g;
   }
   const pontos = G.pontos = Object.keys(COR).map(id => ({ id, x: aneis[id].position.x, z: aneis[id].position.z, r: id === 'cama' || id === 'roupa' ? .8 : 1.25, carga: 0, saiu: true }));
@@ -129,11 +137,13 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   // ── física simples ──
   const bate = (e, x, z, L) => { for (const s of L) if (x > s.x0 - e.raio && x < s.x1 + e.raio && z > s.z0 - e.raio && z < s.z1 + e.raio && e.y + .42 < s.y1 && e.y + 1.2 > s.y0) return s; };
   G.chaoEm = (e, L, base = 0) => { let h = base; const r = e.raio * .55; for (const s of L) if (s.y1 > h && s.y1 <= e.y + .45 && e.x > s.x0 - r && e.x < s.x1 + r && e.z > s.z0 - r && e.z < s.z1 + r) h = s.y1; return h; };
-  G.anda = (e, vx, vz, dt, { L = mundo.solidos, base = 0, ilha = true } = {}) => {
+  const foraDaTerra = (e, t) => t === 'mundo' ? Math.hypot(e.x, e.z) > raioIlha(Math.atan2(e.z, e.x)) + 1.6 && !naPonte(t, e.x, e.z, .4) : !dentro(t, e.x, e.z, .3) && !naPonte(t, e.x, e.z, .4);
+  G.anda = (e, vx, vz, dt, { L = mundo.solidos, base = 0, ilha = true, terra = ilha ? 'mundo' : null } = {}) => {
+    if (terra && terra === G.zona && e !== heroi && foraDaTerra(e, terra)) { e.x += vx * dt * 1.4; e.z += vz * dt * 1.4; e.y = Math.max(0, e.y - dt * 6); e.vy = 0; e.chao = true; return false; } // ficou do outro lado quando ele atravessou: vem por cima da água
     let b = false; const nx = e.x + vx * dt, nz = e.z + vz * dt, dentro = bate(e, e.x, e.z, L);
     if (dentro || !bate(e, nx, e.z, L)) e.x = nx; else b = true;
     if (dentro || !bate(e, e.x, nz, L)) e.z = nz; else b = true;
-    if (ilha) { const d = Math.hypot(e.x, e.z), R = raioIlha(Math.atan2(e.z, e.x)) + .4; if (d > R) { e.x *= R / d; e.z *= R / d; b = true; } }
+    if (ilha && !naPonte('mundo', e.x, e.z)) { const d = Math.hypot(e.x, e.z), R = raioIlha(Math.atan2(e.z, e.x)) + .4; if (d > R) { e.x *= R / d; e.z *= R / d; b = true; } }
     e.vy -= GRAV * dt; let y = e.y + e.vy * dt; const c = G.chaoEm(e, L, base);
     if (y <= c || (e.chao && e.vy <= 0 && y - c < .3)) { if (!e.chao && e.vy < -5 && (e === heroi || e === prima)) som.toca('pouso'); y = c; e.vy = 0; e.chao = true; } else e.chao = false;
     e.y = y; return b;
@@ -164,7 +174,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   const proxima = () => G.missoes().find(m => !S.feitos.includes(m));
   function chama(forca) { // Heloísa mostra o que fazer agora
     if (cansado) { G.guia = LUGARES.cama; if (faz('sono') > 20) G.diz('sono'); return; }
-    const p = proxima(); G.guia = p ? pontos.find(q => q.id === p) : null; if (p && !anunciou[p]) { anunciou[p] = true; G.diz(p); liberaChamada = true; } // cada convite é feito uma vez; depois a seta e o braço dela mostram
+    const p = proxima(), a = !p && G.aventuras.alvo(); G.guia = p ? pontos.find(q => q.id === p) : a?.zona === 'mundo' ? pontos.find(q => q.id === a.id) : null; if (!p && !G.destino) G.destino = G.proximaTerra(); if (p && !anunciou[p]) { anunciou[p] = true; G.diz(p); liberaChamada = true; } // cada convite é feito uma vez; depois a seta e o braço dela mostram
   }
   // Cada lugar tem a sua fala: chegou perto, ela fala dele; ficou por ali, repete de vez em quando. Longe, não repete nada.
   const RAIO_FALA = 5.5, PAUSAS = [20, 30, 40]; let anunciou = {}, lugar = null, vezToque = 0;
@@ -184,21 +194,53 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (cansado) id = 'sono'; else if (lugar?.p && !lugar.ja) id = falaDe(lugar.p); else { const p = proxima(), l = p ? [p, 'porAqui', 'vem'] : ['tudo']; id = l[vezToque++ % l.length]; chama(false); if (G.falando()) return; }
     if (id && faz(id) > 8) G.diz(id); else som.toca('psiu');
   }
+  // ── o mapa grande: a terra em que ele está fica no centro das contas; atravessou o meio da ponte, o centro muda ──
+  const REG = Object.values(REGIOES); REG.forEach(R => { R.g = null; R.passeio = null; R.fila = []; }); G.tMonta = 0; G.destino = null; G.mapa = false;
+  const naTerra = () => G.modo === 'mundo' || !!G.jogo?.regiao;
+  const poeZona = id => { G.zona = id; const o = G.off = TERRAS[id]; mundo.g.position.set(-o.x, 0, -o.z); for (const R of REG) if (R.g) R.g.position.set(TERRAS[R.id].x - o.x, 0, TERRAS[R.id].z - o.z); };
+  G.montaTerra = R => { if (!R.g) { R.monta(G); poeZona(G.zona); } };
+  G.vao = m => { const t = TERRAS[casa(m)]; return { x: t.x - G.off.x, z: t.z - G.off.z }; }; // quanto somar às contas de outra terra para ter as daqui
+  function troca(id) {
+    const de = G.off, R = REGIOES[id], dx = de.x - TERRAS[id].x, dz = de.z - TERRAS[id].z, mv = o => { if (o) { o.x += dx; o.z += dz; } }; if (R) G.montaTerra(R);
+    [heroi, prima, ...caes, G.marca, cam.position, olhar, alvoCam.p, alvoCam.o, G.par, G.par?.de, ...coracoes, ...part].forEach(mv); for (let a = heroi.alvo; a; a = a.prox) mv(a);
+    G.jogo?.sai?.(G); lugar = null; G.guia = null; poeZona(id); G.entrouEm = { id, t: G.t };
+    if (R) { G.modo = id; G.jogo = R; R.chega(G); } else { G.modo = 'mundo'; G.jogo = null; liberaChamada = false; pontos.forEach(p => { p.saiu = false; p.carga = 0; }); chama(false); }
+  }
+  function mudaDeTerra() { for (const q of pontesDe(G.zona)) if (Math.abs(q.de(heroi) - q.c) < MEIA + .3 && (q.ao(heroi) - q.meio) * q.s > .5) { troca(q.para); return; } }
+  // Heloísa mostra o caminho até outra terra, ponte por ponte
+  G.aventuras = criaAventuras(G, { daIlha: IC, som, terra: naTerra, onde: z => TERRAS[z] });
+  const guiaMapa = { x: 0, z: 0, mapa: true }, guiaPerto = { x: 0, z: 0, mapa: true };
+  G.vaiPara = id => { G.destino = id === G.zona ? null : id; }; G.proximaTerra = () => G.aventuras ? (a => a && a.zona !== G.zona ? a.zona : null)(G.aventuras.alvo()) : REG.find(R => R.id !== G.zona && !R.memoria(G).hoje.length)?.id || null;
+  function passoGuia() { if (G.zona === G.destino || cansado) G.destino = null;
+    const q = G.destino && caminho(G.zona, G.destino); if (!q) { if (G.guia === guiaMapa) { G.guia = null; if (G.modo === 'mundo') chama(false); } if (G.jogo?.regiao) { const a = G.aventuras.alvo(), j = G.jogo, b = !(j.passeio || j.caca || j.corre || j.leva || j.levaC) && a?.zona === G.zona && G.jogo.acha(a.id); if (b) { const v = desvia(G.jogo.op.L.filter(s => !(b.x > s.x0 - .5 && b.x < s.x1 + .5 && b.z > s.z0 - .5 && b.z < s.z1 + .5)), heroi.x, heroi.z, b.x, b.z); G.guia = Math.hypot(b.x - heroi.x, b.z - heroi.z) < 1.6 ? null : Object.assign(guiaPerto, v || { x: b.x, z: b.z }); } else G.guia = null; } return; }
+    const n = naPonte(G.zona, heroi.x, heroi.z), b = (n || q).ponto((n || q).meu - (n || q).s * (n && n !== q ? 1.6 : .5)), la = n === q || !n && Math.hypot(b.x - heroi.x, b.z - heroi.z) < 1.2; Object.assign(guiaMapa, la ? q.ponto(q.la + q.s * 3) : b); const v = !la && !n && desvia(G.jogo?.op?.L || mundo.solidos, heroi.x, heroi.z, guiaMapa.x, guiaMapa.z); if (v) Object.assign(guiaMapa, v); G.guia = guiaMapa; } // a seta dá a volta no que estiver no caminho
+  // tocou na ponte ou na outra terra: vai até a boca da ponte, atravessa e segue
+  G.alvoNoMapa = c => { const no = naPonte(G.zona, heroi.x, heroi.z); let q = naPonte(G.zona, c.x, c.z, .5), fim;
+    if (q) { fim = q.ponto(q.ao(c)); if ((q.ao(c) - q.meu) * q.s < .3) return false; }
+    else for (const k of pontesDe(G.zona)) { const v = G.vao(k.para), x = c.x - v.x, z = c.z - v.z, l = TERRAS[k.para].lim; if (l ? dentro(k.para, x, z, 1.5) : Math.hypot(x, z) < 27) { q = k; fim = { x: c.x, z: c.z, prox: null }; if (l) { fim.x = limita(x, l.x0 + .6, l.x1 - .6) + v.x; fim.z = limita(z, l.z0 + .6, l.z1 - .6) + v.z; } fim = { ...q.ponto(q.la + q.s * 1.2), prox: fim }; break; } }
+    if (!q && no && (no.ao(heroi) - no.meu) * no.s > .4) { q = no; fim = { x: c.x, z: c.z }; const l = TERRAS[G.zona].lim; if (l) { fim.x = limita(c.x, l.x0 + .5, l.x1 - .5); fim.z = limita(c.z, l.z0 + .5, l.z1 - .5); } heroi.alvo = { ...no.ponto(no.meu - no.s * .8), prox: fim }; heroi.tAlvo = 0; som.toca('aqui'); G.marca = { ...fim, v: 1 }; return true; }
+    if (!q) return false; heroi.alvo = no === q ? fim : { ...q.ponto(q.meu - q.s * .6), prox: fim }; heroi.tAlvo = 0; som.toca('aqui'); G.marca = { x: c.x, z: c.z, v: 1 }; return true; };
   G.entraMundo = (fala_ = true) => {
-    G.modo = 'mundo'; G.jogo = null; liberaChamada = false; lugar = {}; mundo.g.visible = true; setas.visible = true; heroi.pose = prima.pose = ''; heroi.alvo = null; heroi.salto = null; heroi.vy = 0; quieto = 0;
+    if (G.zona !== 'mundo') poeZona('mundo'); G.modo = 'mundo'; G.jogo = null; liberaChamada = false; lugar = {}; mundo.g.visible = true; setas.visible = true; heroi.pose = prima.pose = ''; heroi.alvo = null; heroi.salto = null; heroi.vy = 0; quieto = 0;
     G.camSegue(); caes.forEach(c => c.pose = ''); pontos.forEach(p => { p.saiu = false; p.carga = 0; }); vivos.visible = true; vivos.children.forEach(v => v.visible = true);
-    if (fala_) chama(true); else { const p = proxima(); G.guia = p ? pontos.find(q => q.id === p) : null; }
+    if (fala_) chama(true); else { const p = proxima(), a = !p && G.aventuras.alvo(); G.guia = p ? pontos.find(q => q.id === p) : a?.zona === 'mundo' ? pontos.find(q => q.id === a.id) : null; }
   };
   G.comeca = id => {
     if (id === 'roupa') { S.roupa = (S.roupa + 1) % ROUPAS.length; vista(); G.salva(); som.toca('roupa'); G.confete(heroi.x, 1.2, heroi.z, 26, 3); G.diz('roupa', prima, true); return; }
     if (id === 'cama') { if (cansado) dorme(); else { G.modo = 'soneca'; G.soneca = 3.6; heroi.x = mundo.cama.x; heroi.z = mundo.cama.z; heroi.y = mundo.cama.y; heroi.ang = 0; heroi.pose = 'dorme'; G.diz('soneca'); som.toca('bocejo'); } return; }
     if (cansado) { chama(true); return; }
     if (id === 'ovo' && S.feitos.includes('ovo') && G.par?.m !== 'ovo') { if (faz('ovoAmanha') > 8) G.diz('ovoAmanha', prima, true); return; }
-    G.modo = id; G.jogo = JOGOS[id]; G.guia = null; heroi.alvo = null; toque.mov = null; som.toca('tcharam'); G.dupla?.entra(id); G.jogo.entra(G);
+    G.guia = null; heroi.alvo = null; toque.mov = null; som.toca('tcharam');
+    G.modo = id; G.jogo = JOGOS[id]; if (G.jogo.monta && !G.jogo.g) G.jogo.monta(G); G.dupla?.entra(id); G.jogo.entra(G);
   };
-  G.volta = (fez, ancora) => { const id = G.modo, novo = fez && !S.feitos.includes(id); G.jogo?.sai?.(G); G.dupla?.saiu(); if (fez) { if (novo) S.feitos.push(id); }
+  // passagem entre lugares: a tela fecha num círculo, troca o cenário e abre de novo
+  let passagem = null; G.cortina = f => { if (!passagem) { passagem = { t: 0, f }; som.toca('passagem'); } };
+  // cenário que só existe enquanto está sendo usado: libera a memória ao sair
+  const desmonta = J => { if (!J?.monta || !J.g || J.regiao) return; J.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.material?.isMeshBasicMaterial && o.material !== materialSombra) o.material.dispose(); }); limpa(J.g); J.soltas?.().forEach(g => g.dispose()); cena.remove(J.g); J.g = null; };
+  let fezNaIlha = null;
+  G.volta = (fez, ancora) => { const id = G.modo, novo = fez && !S.feitos.includes(id); G.jogo?.sai?.(G); G.dupla?.saiu(); desmonta(G.jogo); if (fez) { if (novo) S.feitos.push(id); fezNaIlha = id; }
     const p = ancora || pontos.find(q => q.id === id); if (p) { heroi.x = p.x; heroi.z = p.z + .2; heroi.y = 0; prima.x = p.x + 1.7; prima.z = p.z + .8; prima.y = 0; caes.forEach((c, i) => { c.x = p.x - 1.4 - i * .7; c.z = p.z + 1 + i * .4; c.y = 0; }); }
-    G.salva(); const tudo = novo && !proxima(); G.entraMundo(!tudo); G.corta0 = true; if (tudo) { G.festa(false); G.diz('tudo'); } };
+    G.salva(); const tudo = novo && !proxima(); G.entraMundo(!tudo); if (fezNaIlha) { G.aventuras.fez('mundo', fezNaIlha); fezNaIlha = null; if (!tudo) chama(false); } G.corta0 = true; if (tudo) { G.festa(false); G.diz('tudo'); } };
   G.sobeNivel = id => { S.nivel[id] = Math.min(8, (S.nivel[id] || 1) + 1); G.salva(); };
   G.ganhaEstrela = (n = 1) => { const a = Math.floor(S.estrelas / 10); S.estrelas += n; brilhaEst = 1; if (Math.floor(S.estrelas / 10) > a) { G.fogos = 3; som.toca('vitoria'); } };
   let brilhaEst = 0;
@@ -220,7 +262,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (temPresente()) { G.modo = 'presente'; G.toques = 0; presente.visible = true; heroi.x = -2.6; heroi.z = 7.4; heroi.ang = 1.2; prima.x = 2.6; prima.z = 7.2; prima.pose = 'aponta'; prima.ang = -1.2; G.diz('presente'); return; }
     G.entraMundo(false); G.diz('oi'); prima.pose = 'aceno'; setT(3.6, () => { prima.pose = ''; if (G.modo !== 'mundo') return; if (!S.viuAndar) { G.diz('andar'); setT(6.5, () => G.modo === 'mundo' && chama(true)); } else chama(true); });
   }
-  function abrePresente() { som.toca('mola'); som.toca('tcharam'); G.confete(0, 2, 6, 90, 11); G.treme(.5); S.presenteAno = periodoFesta() || hojeD().getFullYear(); G.salva(); enfeite.visible = true; heroi.pose = prima.pose = ''; G.modo = 'abrindo'; G.tAbre = 0; }
+  function abrePresente() { som.toca('mola'); som.toca('tcharam'); G.confete(0, 2, 6, 90, 11); G.treme(.5); S.presenteAno = periodoFesta() || hojeD().getFullYear(); G.salva(); enfeite.visible = true; heroi.pose = prima.pose = 'surpresa'; G.modo = 'abrindo'; G.tAbre = 0; }
 
   // ── toques: arrastar = andar, tocar = ir até lá / mexer ──
   // O controle de andar nasce onde o dedo encosta e acompanha o dedo.
@@ -243,6 +285,8 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   const perto = (px, py, x, y, z, r) => { const p = G.tela(x, y, z); return p.ok && Math.hypot(p.x - px, p.y - py) < r; };
   function toca(x, y) {
     if (G.modo === 'inicio') { inicia(); return; }
+    if (G.mapa) { G.mapa = false; return; }
+    if (G.aventuras.aberto) { if (G.t - G.aventuras.desde > .6) G.aventuras.fecha(); return; }
     if (G.modo === 'presente') { G.toques++; som.toca('presente', G.toques); G.confete(0, 2.6, 6, 14, 4); G.balanca = 1; if (G.toques >= 3) abrePresente(); return; }
     if (G.modo === 'dormir') return;
     if (G.jogo) { G.jogo.toca?.(G, x, y); return; }
@@ -254,22 +298,23 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (perto(x, y, prima.x, prima.y + .9, prima.z, R)) { if (G.par) { G.dupla.evento('c'); G.coracao(prima.x, prima.y + 2.1, prima.z); som.toca('psiu'); return; } falaNoToque(); prima.pose = 'aceno'; setT(1.6, () => { if (prima.pose === 'aceno') prima.pose = ''; }); return; }
     if (Math.hypot(heroi.x, heroi.z - 1) < 6 && perto(x, y, 0, 2.4, 0, R * 1.3) && mundo.chamas[0].visible) { G.apagaVelas(); return; }
     for (const p of pontos) if (!(p.id === 'cama' || p.id === 'roupa') && perto(x, y, p.x, alturaPlaca(p), p.z, R)) { heroi.alvo = { x: p.x, z: p.z }; heroi.tAlvo = 0; som.toca('botao'); return; }
-    const c = G.noChao(x, y); if (c) { const d = Math.hypot(c.x, c.z), M = raioIlha(Math.atan2(c.z, c.x)); if (d > M) { c.x *= M / d; c.z *= M / d; } heroi.alvo = c; heroi.tAlvo = 0; som.toca('aqui'); G.marca = { ...c, v: 1 }; }
+    const c = G.noChao(x, y); if (c && !G.alvoNoMapa(c)) { const d = Math.hypot(c.x, c.z), M = raioIlha(Math.atan2(c.z, c.x)); if (d > M) { c.x *= M / d; c.z *= M / d; } heroi.alvo = c; heroi.tAlvo = 0; som.toca('aqui'); G.marca = { ...c, v: 1 }; }
   }
   G.tocaEm = toca;
   const VOZ_BICHO = [4, 0, 2, 2, 3, 1, 4, 3, 4, 4, 1, 1, 3, 2], ditas = {}; // um som para cada bichinho do ovo
-  const umaVez = id => { if (ditas[id] || G.falando() || cansado) return; ditas[id] = true; setT(.5, () => { if (G.modo === 'mundo') G.diz(id, prima, true); }); }; // comentário que só aparece uma vez por visita
+  const umaVez = id => { if (ditas[id] || G.falando() || cansado) return; ditas[id] = true; setT(.5, () => { if (G.modo === 'mundo' || G.jogo?.regiao) G.diz(id, prima, true); }); }; // comentário que só aparece uma vez por visita
   function estoura(b) { b.m.visible = false; b.some = 7; som.toca('estouro'); G.confete(b.x, b.y, b.z, 18, 4, [b.c, '#fff']); }
   function carinho(c) { c.feliz = 2.2; const k = c === caes[0] ? 'meg' : 'dolly'; som.toca(k === 'meg' ? 'latido' : 'latidinho'); umaVez(k); G.coracao(c.x, 1.3, c.z); G.coracao(c.x + .3, 1.1, c.z); }
+  G.carinho = carinho; G.perto = perto; G.umaVez = umaVez;
   const alturaPlaca = p => ({ casa: 5, bolo: 3.6, pular: 3.4, corrida: 3.9, mina: 3.2, ovo: 2.6, esconde: 2.6, blocos: 2.4, horta: 2.2 })[p.id] || 1.8;
 
   // ── um passo do mundo ──
-  function controla(dt) {
+  function controla(dt, op) {
     segurando(); const m = G.manche(); let vx = 0, vz = 0; heroi.coiote = heroi.chao ? .12 : Math.max(0, (heroi.coiote || 0) - dt);
     if (m) { vx = m.x * VEL; vz = m.y * VEL; heroi.alvo = null; quieto = 0; if (!S.viuAndar) { S.viuAndar = true; G.salva(); } }
-    if (heroi.alvo) { const a = heroi.alvo; heroi.tAlvo = (heroi.tAlvo || 0) + dt; const d = G.vaiAte(heroi, a.x, a.z, VEL, dt, .2); if (d < .3 || heroi.tAlvo > 14) heroi.alvo = null; S.viuAndar = true; quieto = 0; return heroi.v; }
+    if (heroi.alvo) { const a = heroi.alvo; heroi.tAlvo = (heroi.tAlvo || 0) + dt; const d = G.vaiAte(heroi, a.x, a.z, VEL, dt, .2, op); if (d < .3 || heroi.tAlvo > 14) { heroi.alvo = d < .3 && a.prox || null; heroi.tAlvo = 0; } S.viuAndar = true; quieto = 0; return heroi.v; }
     const v = Math.hypot(vx, vz); if (v > .1) heroi.ang = giro(heroi.ang, Math.atan2(vx, vz), 14, dt);
-    G.anda(heroi, vx, vz, dt); return v;
+    G.anda(heroi, vx, vz, dt, op); return v;
   }
   // "Davi, me segue!": ela corre na frente, espera, vira para ele e chama. Se ele quer explorar, ela para de insistir.
   let acena = 0, trajeto = null, liberaChamada = false; const CHAMADAS = ['segue', 'porAqui', 'vem'];
@@ -287,7 +332,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (G.par) { G.moveParceiro(dt); G.seguemCaes(dt, op); return; }
     const dg = G.guia && Math.hypot(G.guia.x - heroi.x, G.guia.z - heroi.z); let px, pz, aponta = false;
     if (G.modo === 'mundo') { chamaNoCaminho(dt, dg); falaDoLugar(dt); }
-    if (G.guia && dg > 3 && G.modo === 'mundo') { const k = Math.min(3.8, dg - 1.2) / dg; const lx = (G.guia.x - heroi.x) / dg, lz = (G.guia.z - heroi.z) / dg, l = lx < -.3 ? -1 : 1; px = heroi.x + lx * dg * k + 1.5 * Math.abs(lz) * l; pz = heroi.z + lz * dg * k - 1.1 * Math.abs(lx); aponta = true; }
+    if (G.guia && dg > 3 && naTerra()) { const k = Math.min(3.8, dg - 1.2) / dg; const lx = (G.guia.x - heroi.x) / dg, lz = (G.guia.z - heroi.z) / dg, l = lx < -.3 ? -1 : 1; px = heroi.x + lx * dg * k + 1.5 * Math.abs(lz) * l; pz = heroi.z + lz * dg * k - 1.1 * Math.abs(lx); aponta = true; }
     else { px = heroi.x + 1.9; pz = heroi.z + .1; }
     if (Math.hypot(prima.x - heroi.x, prima.z - heroi.z) > 13) { prima.x = heroi.x + 2; prima.z = heroi.z + 1.6; prima.y = heroi.y; prima.vy = 0; G.confete(prima.x, 1, prima.z, 10, 2.5, ['#fff', '#ff9fd0']); }
     prima.lento = Math.hypot(px - prima.x, pz - prima.z) > (prima.lento ? .4 : 1.1);
@@ -306,12 +351,14 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     });
   };
   G.controla = controla; G.camSegue = () => G.camera(heroi.x, 8.6 + heroi.y * .3, heroi.z + 11.6, heroi.x, 1 + heroi.y * .6, heroi.z - 1);
+  G.passos = (dt, v) => { if (v > 1 && heroi.chao) { heroi.pas = (heroi.pas || 0) + v * dt; if (heroi.pas > 1.5) { heroi.pas = 0; som.toca('passo'); } } };
+  G.horaDeDescansar = () => S.jogado > cfg.minutosDeJogo * 60;
   function passoMundo(dt) {
     const v = controla(dt); quieto += dt;
     if (heroi.pose === 'festa' && G.t > (G.fimFesta || 0)) { [heroi, prima, ...npcs].forEach(e => e.pose = ''); }
     if (v > .3 && heroi.pose === 'festa') heroi.pose = '';
     heroi.anima(dt, v); G.seguem(dt);
-    if (v > 1 && heroi.chao) { heroi.pas = (heroi.pas || 0) + v * dt; if (heroi.pas > 1.5) { heroi.pas = 0; som.toca('passo'); } }
+    G.passos(dt, v);
     // amigos da ilha
     for (const n of npcs) { const d = Math.hypot(n.x - heroi.x, n.z - heroi.z); n.espera -= dt; if (d > 6) n.longe = true; if (d < 3) { n.ang = giro(n.ang, Math.atan2(heroi.x - n.x, heroi.z - n.z), 6, dt);
         if (n.espera <= 0 && n.longe !== false && !G.falando() && !cansado) { n.espera = 40; n.longe = false; G.diz(n.id, n); n.pose = 'aceno'; setT(3, () => { if (n.pose === 'aceno') n.pose = ''; });
@@ -347,7 +394,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (G.balao && G.t > G.balao.ate) G.balao = null; passoFila();
     const ativo = !['inicio', 'dormir', 'presente', 'abrindo'].includes(G.modo);
     if (ativo) { S.jogado += dt; G.tSalva = (G.tSalva || 0) + dt; if (G.tSalva > 15) { G.tSalva = 0; G.salva(); }
-      if (!cansado && S.jogado > cfg.minutosDeJogo * 60 && G.modo === 'mundo') { cansado = true; tCansado = 0; caes[0].boceja(); som.toca('bocejo'); setT(1.4, () => chama(true)); setT(9, () => { caes.forEach(c => c.boceja()); som.toca('bocejo'); }); } }
+      if (!cansado && G.horaDeDescansar() && G.modo === 'mundo') { cansado = true; tCansado = 0; caes[0].boceja(); som.toca('bocejo'); setT(1.4, () => chama(true)); setT(9, () => { caes.forEach(c => c.boceja()); som.toca('bocejo'); }); } }
     mundo.anima(G.t); if (velasAte && G.t > velasAte) { velasAte = 0; mundo.chamas.forEach(f => f.visible = true); }
     if (!cansado && G.modo !== 'dormir') G.noite = Math.max(0, G.noite - dt * .5);
     if (G.modo === 'inicio') { const a = Math.sin(G.t * .12) * .5; G.camera(Math.sin(a) * 13.5, 5, 5 + Math.cos(a) * 11, 0, .75, 3.4); heroi.ang = prima.ang = giro(heroi.ang, a, 5, dt); heroi.pose = 'aceno'; prima.pose = ''; heroi.x = -.9; heroi.z = 5; prima.x = 1; prima.z = 4.8; heroi.anima(dt, 0); prima.anima(dt, 0); caes.forEach((c, i) => { c.x = i ? 2.5 : -2.6; c.z = 5.4; c.ang = a; c.pose = 'senta'; c.anima(dt, 0); }); if (S.dormeAte > agora()) G.noite = .8; }
@@ -356,12 +403,17 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     else if (G.modo === 'mundo') passoMundo(dt);
     else if (G.modo === 'soneca') { G.soneca -= dt; heroi.anima(dt, 0); G.seguem(dt); G.camera(-1.6, 6, -13.6, -2, .8, -21); mundo.telhado.visible = false; if (G.soneca < 0) { heroi.pose = ''; heroi.x = pontos.find(p => p.id === 'cama').x + .4; heroi.z = -18.4; heroi.y = .2; som.toca('tcharam'); G.entraMundo(false); } }
     else if (G.modo === 'dormir') { G.noite = Math.min(1, G.noite + dt * .1); mundo.telhado.visible = false; heroi.anima(dt, 0); prima.anima(dt, 0); caes.forEach(c => c.anima(dt, 0)); G.camera(0, 8, -9.4, 0, .4, -20.4); if (segura) { segura += dt; if (segura > 3) { segura = 0; toque.dedos.clear(); G.acorda(); } } }
+    else if (G.modo === 'passagem') { heroi.anima(dt, VEL); prima.anima(dt, 0); caes.forEach(c => c.anima(dt, 0)); }
     else G.jogo?.passo(G, dt);
-    if (mundo.g.visible) { moveBichos(dt); npcs.forEach(n => { if (n.raiz.visible) n.anima(dt, 0); }); G.jogo?.depois?.(G);
-      const V = G.nivelQ > 1 ? 15 : 21, ve = (e, r = V) => Math.abs(e.x - olhar.x) < r && olhar.z - e.z < r && e.z - olhar.z < 11; if (G.modo !== 'inicio') { npcs.forEach(n => n.raiz.visible = ve(n)); bichos.forEach(b => b.raiz.visible = ve(b)); estrelas.forEach(e => e.m.visible = !e.pega && ve(e)); } }
+    if (naTerra() && !passagem) { if (!G.jogo?.passeio && !G.jogo?.indo) mudaDeTerra(); passoGuia(); } G.aventuras.passo();
+    if (passagem) { passagem.t += dt / .9; if (passagem.f && passagem.t >= .5) { const f = passagem.f; passagem.f = null; f(); } if (passagem.t >= 1) passagem = null; }
+    if (['inicio', 'mundo', 'dormir'].includes(G.modo) && (G.tMonta += dt) > .7) { G.tMonta = 0; const R = REG.find(R => !R.g); if (R) G.montaTerra(R); } // uma terra de cada vez, para não engasgar
+    for (const R of REG) if (R.g) { const l = TERRAS[R.id].lim, v = R.g.position, x = olhar.x - v.x, z = olhar.z - v.z, d = Math.hypot(Math.max(l.x0 - x, 0, x - l.x1), Math.max(l.z0 - z, 0, z - l.z1)); R.g.visible = mundo.g.visible && d < G.vista && z > l.z0 - 16; R.finos?.forEach(f => f.visible = d < 24); }
+    if (mundo.g.visible) { mundo.mar.position.x = G.off.x + olhar.x; mundo.mar.position.z = G.off.z + olhar.z; moveBichos(dt); npcs.forEach(n => { if (n.raiz.visible) n.anima(dt, 0); }); G.jogo?.depois?.(G);
+      const V = G.nivelQ > 1 ? 15 : 21, ox = olhar.x + G.off.x, oz = olhar.z + G.off.z, ve = (e, r = V) => Math.abs(e.x - ox) < r && oz - e.z < r && e.z - oz < 11; if (G.modo !== 'inicio') { npcs.forEach(n => n.raiz.visible = ve(n)); bichos.forEach(b => b.raiz.visible = ve(b)); estrelas.forEach(e => e.m.visible = !e.pega && ve(e)); } }
     // setas do caminho
-    const g = G.guia, dg = g ? Math.hypot(g.x - heroi.x, g.z - heroi.z) : 0; setas.visible = (G.modo === 'mundo' || G.modo === 'esconde') && dg > 2.4; if (setas.visible) { const ux = (g.x - heroi.x) / dg, uz = (g.z - heroi.z) / dg; setas.children.forEach((s, i) => { const d = 1.3 + ((i + G.t * 1.6) % 5) * 1.05; s.visible = d < dg - .8; s.position.set(heroi.x + ux * d, 0, heroi.z + uz * d); s.rotation.y = Math.atan2(-ux, -uz); s.scale.setScalar(.7 + .3 * Math.sin(Math.min(1, (d - 1.3) / 5) * Math.PI)); }); }
-    for (const p of pontos) { const a = aneis[p.id], m = G.missoes().includes(p.id) && !S.feitos.includes(p.id); a.children[0].scale.setScalar(1 + Math.sin(G.t * 4) * (m ? .1 : .03)); a.visible = (!(p.id === 'cama' || p.id === 'roupa') || !mundo.telhado.visible) && Math.abs(p.x - olhar.x) < 18 && olhar.z - p.z < 20 && p.z - olhar.z < 10; }
+    const g = G.guia, dg = g ? Math.hypot(g.x - heroi.x, g.z - heroi.z) : 0; setas.visible = (naTerra() || G.modo === 'esconde') && !G.jogo?.passeio && dg > 2.4; if (setas.visible) { const ux = (g.x - heroi.x) / dg, uz = (g.z - heroi.z) / dg; setas.children.forEach((s, i) => { const d = 1.3 + ((i + G.t * 1.6) % 5) * 1.05; s.visible = d < dg - .8; s.position.set(heroi.x + ux * d, 0, heroi.z + uz * d); s.rotation.y = Math.atan2(-ux, -uz); s.scale.setScalar(.7 + .3 * Math.sin(Math.min(1, (d - 1.3) / 5) * Math.PI)); }); }
+    for (const p of pontos) { const a = aneis[p.id], m = G.missoes().includes(p.id) && !S.feitos.includes(p.id); a.children[0].scale.setScalar(1 + Math.sin(G.t * 4) * (m ? .1 : .03)); a.visible = (!(p.id === 'cama' || p.id === 'roupa') || !mundo.telhado.visible) && Math.abs(p.x - olhar.x - G.off.x) < 18 && olhar.z + G.off.z - p.z < 20 && p.z - olhar.z - G.off.z < 10; }
     // fogos
     if (G.fogos > 0) { G.fogos -= dt; tFogo -= dt; if (tFogo < 0) { tFogo = .45 + aleatorio() * .4; const c = FESTA[(aleatorio() * 6) | 0]; G.confete(alvoCam.o.x + (aleatorio() - .5) * 13, alvoCam.o.y + 3.2 + aleatorio() * 3, alvoCam.o.z - 3 - aleatorio() * 4, 34, 8, [c, '#fff'], 4, 1.5); som.toca('fogo'); } }
     tParabens = Math.max(0, tParabens - dt); brilhaEst = Math.max(0, brilhaEst - dt * 2); G.mostraAmigos = Math.max(0, (G.mostraAmigos || 0) - dt); if (G.marca) { G.marca.v -= dt * 1.6; if (G.marca.v < 0) G.marca = null; }
@@ -375,26 +427,43 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     luz.nevoa.value.copy(CC).convertLinearToSRGB(); if (mundo.g.visible) { mundo.mar.material.color.set('#38c3dd').lerp(noite, n * .75); mundo.raso.material.color.set('#76e2e6').lerp(noite, n * .7); }
     atualizaSombras();
     if (G.modo === 'mundo' && !cansado && (G.tAve = (G.tAve ?? 4) - dt) < 0) { G.tAve = 5 + aleatorio() * 8; som.toca('passarinho'); } if (G.modo === 'mundo' && (G.tOnda = (G.tOnda ?? 1) - dt) < 0) { G.tOnda = 3.4; if (Math.hypot(heroi.x, heroi.z) > 20) som.toca('onda'); }
-    som.musica(G.t, G.modo === 'dormir' || G.modo === 'inicio' || tParabens > 3 ? '' : G.modo === 'corrida' ? 'corrida' : cansado ? 'calma' : 'dia');
+    som.musica(G.t, G.modo === 'dormir' || G.modo === 'inicio' || tParabens > 3 ? '' : (G.jogo?.clima || G.modo) === 'corrida' ? 'corrida' : cansado ? 'calma' : 'dia');
   };
   const tarde = new T.Color('#ffb27a'), noite = new T.Color('#1f2a5c'), corTarde = new T.Color('#ff9a5c'), corNoite = new T.Color('#8a9cff');
 
   // ── tela 2D por cima ──
   const letra = t => `700 ${t}px Fredoka, "Baloo 2", system-ui, sans-serif`;
   G.titulo = (x, txt, X, Y, tam, cor = '#fff', borda = '#ff4f79') => { x.font = letra(tam); x.textAlign = 'center'; x.textBaseline = 'middle'; const w = x.measureText(txt).width, k = Math.min(1, G.W * .92 / (w + tam * .3)); if (k < 1) x.font = letra(tam * k); x.lineJoin = 'round'; x.strokeStyle = borda; x.lineWidth = tam * .28; x.strokeText(txt, X, Y + tam * .06); x.strokeStyle = borda; x.lineWidth = tam * .2; x.strokeText(txt, X, Y); x.fillStyle = cor; x.fillText(txt, X, Y); };
-  function placa(x, id, X, Y, R, destaque, feito) { const p = destaque ? 1 + Math.sin(G.t * 5) * .08 : 1; R *= p; x.fillStyle = 'rgba(10,30,70,.2)'; caixa(x, X - R, Y - R + R * .14, R * 2, R * 2, R * .55); x.fill(); x.fillStyle = '#fff'; caixa(x, X - R, Y - R, R * 2, R * 2, R * .55); x.fill(); x.beginPath(); x.moveTo(X - R * .3, Y + R * .95); x.lineTo(X + R * .3, Y + R * .95); x.lineTo(X, Y + R * 1.4); x.fill(); x.fillStyle = COR[id]; caixa(x, X - R * .84, Y - R * .84, R * 1.68, R * 1.68, R * .42); x.fill(); icone(x, IC[id], X, Y, R * 1.4); if (feito) { x.fillStyle = '#2fbf5a'; x.beginPath(); x.arc(X + R * .8, Y - R * .8, R * .42, 0, 7); x.fill(); icone(x, 'certo', X + R * .8, Y - R * .8, R * .6); } }
+  function placa(x, id, X, Y, R, destaque, feito, cor = COR[id], ic = IC[id]) { const p = destaque ? 1 + Math.sin(G.t * 5) * .08 : 1; R *= p; x.fillStyle = 'rgba(10,30,70,.2)'; caixa(x, X - R, Y - R + R * .14, R * 2, R * 2, R * .55); x.fill(); x.fillStyle = '#fff'; caixa(x, X - R, Y - R, R * 2, R * 2, R * .55); x.fill(); x.beginPath(); x.moveTo(X - R * .3, Y + R * .95); x.lineTo(X + R * .3, Y + R * .95); x.lineTo(X, Y + R * 1.4); x.fill(); x.fillStyle = cor; caixa(x, X - R * .84, Y - R * .84, R * 1.68, R * 1.68, R * .42); x.fill(); icone(x, ic, X, Y, R * 1.4); if (feito) { x.fillStyle = '#2fbf5a'; x.beginPath(); x.arc(X + R * .8, Y - R * .8, R * .42, 0, 7); x.fill(); icone(x, 'certo', X + R * .8, Y - R * .8, R * .6); } }
+  G.placa = placa;
   G.balaoEm = (x, b) => { const q = b.quem, k = Math.min(1, (G.t - b.de) * 6) * (q === prima ? 1 : 1), alt = q.y + (q === prima ? 2.35 : 2.2), p = G.tela(q.x, alt, q.z), t = G.u * 8.6 * k, w = b.ic.length * t * 1.12 + t * .5, h = t * 1.4; let X = limita(p.x, w / 2 + 8, G.W - w / 2 - 8), Y = limita(p.y - h / 2 - t * .3, h / 2 + 8, G.H - h); x.fillStyle = 'rgba(10,30,70,.18)'; caixa(x, X - w / 2, Y - h / 2 + 5, w, h, h * .38); x.fill(); x.fillStyle = '#fff'; caixa(x, X - w / 2, Y - h / 2, w, h, h * .38); x.fill(); x.beginPath(); const bx = limita(p.x, X - w * .3, X + w * .3); x.moveTo(bx - t * .22, Y + h * .48); x.lineTo(bx + t * .22, Y + h * .48); x.lineTo(bx, Y + h * .72); x.fill();
     b.ic.forEach((n, i) => { const iX = X + (i - (b.ic.length - 1) / 2) * t * 1.12, s = Math.sin(G.t * 6 - i * .9) * .05 + 1; if (['pulo', 'esq', 'dir', 'certo'].includes(n)) { x.fillStyle = '#ff9f1c'; x.beginPath(); x.arc(iX, Y, t * .5, 0, 7); x.fill(); icone(x, n, iX, Y, t * .72 * s); } else icone(x, n, iX, Y, t * s); }); };
   // a outra criança na tela: carinha, onde ela está, convite para a mesma brincadeira e microfone
   function desenhaDupla(x, R, M, bt) {
-    const D = G.dupla, p = G.par, { W, H, u } = G, ruim = ['cheio', 'codigo', 'trocou', 'erro', 'semBanco'].includes(D.situacao);
-    bt({ id: 'outro', ic: D.icone, x: W - M * 1.62, y: M * .62, r: R * .56, cor: p ? '#7fe39a' : ruim ? '#ff8f8f' : '#cfd6e4', acao: () => { if (ruim) G.abreDupla?.(); else if (p) { D.evento('c'); som.toca('psiu'); G.coracao(heroi.x, heroi.y + 2.1, heroi.z); } else som.toca('botao'); } }, { apagado: !p && !ruim, pulsa: G.chegou > 0 ? Math.sin(G.t * 8) : 0 }); if (p?.mic) { x.fillStyle = '#fff'; x.beginPath(); x.arc(W - M * 1.95, M * .92, R * .27, 0, 7); x.fill(); icone(x, 'mic', W - M * 1.95, M * .92, R * .42); }
+    const D = G.dupla, p = G.par, c0 = D.contato(), { W, H, u } = G, ruim = ['cheio', 'codigo', 'trocou', 'erro', 'semBanco'].includes(D.situacao);
+    bt({ id: 'outro', ic: D.icone, x: W - M * 1.62, y: M * .62, r: R * .56, cor: ruim ? '#ff8f8f' : c0 === 'ok' ? '#7fe39a' : D.situacao === 'junto' ? '#ffd23f' : '#cfd6e4', acao: () => { if (ruim) { G.abreDupla?.(); return; } G.recado = { ate: G.t + 5 }; if (p) { D.evento('c'); som.toca('psiu'); G.coracao(heroi.x, heroi.y + 2.1, heroi.z); } else som.toca('botao'); } }, { apagado: D.situacao !== 'junto' && !ruim, pulsa: G.chegou > 0 ? Math.sin(G.t * 8) : 0 }); if (p?.mic) { x.fillStyle = '#fff'; x.beginPath(); x.arc(W - M * 1.95, M * .92, R * .27, 0, 7); x.fill(); icone(x, 'mic', W - M * 1.95, M * .92, R * .42); }
+    // uma frase curta diz como está a outra criança: ao entrar na ilha, quando muda e quando ele toca na carinha
+    if (c0 + D.situacao !== D.falou && G.modo === 'mundo') { D.falou = c0 + D.situacao; if (c0 !== 'ligando' && !ruim) G.recado = { ate: G.t + 6 }; }
+    if (G.recado && G.t < G.recado.ate) { const n = D.icone === 'heloisa' ? cfg.prima.nome : cfg.nome || 'Davi', s = D.situacao, t = s === 'sem-rede' ? 'Sem internet agora' : ruim ? 'Toque para ver o aviso' : s === 'sozinho' ? n + ' ainda não entrou' : s !== 'junto' || c0 === 'ligando' ? 'Conectando...' : c0 === 'ok' ? n + ' está jogando junto!' : c0 === 'fora' ? n + ' está na tela de abertura' : 'O movimento não está chegando';
+      const tam = Math.max(15, u * 3.4); x.font = letra(tam); const w = x.measureText(t).width + tam * 1.4, X = W - M * .62 - R * .75 - w, Y = M * 1.62; x.fillStyle = 'rgba(255,255,255,.94)'; caixa(x, X, Y - tam * .95, w, tam * 1.9, tam * .95); x.fill(); x.fillStyle = '#12405e'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(t, X + w / 2, Y + tam * .05); }
     if (D.voz && (p || D.voz.estado !== 'desligada')) { const e = D.voz.estado; bt({ id: 'mic', ic: e === 'ligada' ? 'mic' : 'micNao', x: W - M * .62, y: M * 1.62, r: R * .56, cor: e === 'ligada' ? '#7fe39a' : e === 'pedindo' ? '#ffe066' : e === 'negada' || e === 'falhou' ? '#ff8f8f' : '#cfd6e4', acao: () => D.voz.alterna() }, { pulsa: e === 'pedindo' ? Math.sin(G.t * 8) : 0 }); }
-    if (!p || G.modo !== 'mundo') return; const a = G.tela(prima.x, prima.y + 2.5, prima.z), dentro = a.ok && a.x > u * 4 && a.x < W - u * 4 && a.y > 0 && a.y < H - u * 4;
+    if (!p || !naTerra() || G.jogo?.passeio) return; const a = G.tela(prima.x, prima.y + 2.5, prima.z), dentro = a.ok && a.x > u * 4 && a.x < W - u * 4 && a.y > 0 && a.y < H - u * 4;
     if (dentro && IC[p.m]) { x.fillStyle = 'rgba(255,255,255,.92)'; x.beginPath(); x.arc(a.x, a.y - u * 4, u * 5.4, 0, 7); x.fill(); icone(x, IC[p.m], a.x, a.y - u * 4, u * 7.6); }
     if (!dentro) { const g = Math.atan2(prima.z - heroi.z, prima.x - heroi.x), k = Math.min(Math.abs((W / 2 - u * 11) / (Math.cos(g) || 1e-6)), Math.abs((H / 2 - u * 17) / (Math.sin(g) || 1e-6))), X = W / 2 + Math.cos(g) * k, Y = H / 2 + Math.sin(g) * k; x.fillStyle = '#ff8fc0'; x.beginPath(); for (const b of [0, 2.4, -2.4]) x.lineTo(X + Math.cos(g) * u * 6 + Math.cos(g + b) * u * 3.4, Y + Math.sin(g) * u * 6 + Math.sin(g + b) * u * 3.4); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y, u * 5.6, 0, 7); x.fill(); icone(x, IC[p.m] || D.icone, X, Y, u * 8); }
     const c = D.convite(); if (c) { const r = R * 1.15, X = W / 2, Y = H - r * 1.45; x.fillStyle = 'rgba(255,255,255,.88)'; caixa(x, X - r * 2.5, Y - r * 1.2, r * 5, r * 2.4, r * 1.2); x.fill(); icone(x, D.icone, X - r * 1.35, Y, r * 1.7); bt({ id: 'convite', ic: IC[c], x: X + r * 1.1, y: Y, r, cor: COR[c], acao: () => { som.toca('botao'); G.comeca(c); } }, { pulsa: Math.sin(G.t * 5) }); }
   }
+  // em cima de cada ponte, a figura do lugar para onde ela leva
+  function placasDasPontes(x) { for (const q of pontesDe(G.zona)) { const a = q.ponto(q.meu + q.s), d = Math.hypot(a.x - heroi.x, a.z - heroi.z), p = d < 20 && !G.jogo?.passeio && G.tela(a.x, 4.7, a.z); if (!p || !p.ok || p.x < -60 || p.x > G.W + 60 || p.y < -60) continue; const T = TERRAS[q.para], nova = REGIOES[q.para] && !REGIOES[q.para].memoria(G).hoje.length;
+      x.globalAlpha = limita((20 - d) / 4, 0, 1); placa(x, '', p.x, Math.max(p.y, G.u * 9), G.u * 5.6 * limita(1.2 - d * .02, .8, 1.1), nova || G.destino === q.para, !nova && q.para !== 'mundo', T.cor, T.ic); x.globalAlpha = 1; } }
+  // o mapa: toca numa terra e a companheira mostra o caminho
+  function desenhaMapa(x, R, M, bt) { const { W, H, u } = G; botoes = []; x.fillStyle = 'rgba(12,50,90,.55)'; x.fillRect(0, 0, W, H);
+    const h = Math.min(H * .92, W * .8), w = h * 1.12, X0 = W / 2, Y0 = H / 2, k = h * .8 / 122, px = v => X0 + (v + 1) * k, py = v => Y0 + (v + 37) * k; x.fillStyle = '#fff'; caixa(x, X0 - w / 2 - u, Y0 - h / 2 - u, w + u * 2, h + u * 2, u * 7); x.fill(); x.fillStyle = '#62cfe6'; caixa(x, X0 - w / 2, Y0 - h / 2, w, h, u * 6); x.fill();
+    x.strokeStyle = '#c98448'; x.lineWidth = u * 2; x.lineCap = 'butt'; for (const id of TODAS) for (const q of pontesDe(id)) if (q.p.a === id) { const p = q.p, v = p.e === 'z' ? [p.c, p.p0 + 3, p.c, p.p1 - 3] : [p.p0 - 3, p.c, p.p1 + 3, p.c]; x.beginPath(); x.moveTo(px(v[0]), py(v[1])); x.lineTo(px(v[2]), py(v[3])); x.stroke(); }
+    for (const id of TODAS) { const T = TERRAS[id], l = T.lim, a = px(T.x), b = py(T.z), rw = (l ? (l.x1 - l.x0) / 2 + 3 : 28) * k, rh = (l ? 15.5 : 28) * k, feita = REGIOES[id]?.memoria(G).hoje.length;
+      x.fillStyle = '#ffe6a8'; caixa(x, a - rw - u, b - rh - u, (rw + u) * 2, (rh + u) * 2, l ? u * 6 : rw); x.fill(); x.fillStyle = '#7fd957'; caixa(x, a - rw, b - rh, rw * 2, rh * 2, l ? u * 5 : rw); x.fill();
+      bt({ id: 'terra-' + id, ic: T.ic, x: a, y: b, r: Math.min(rh * .8, u * 11), cor: T.cor, acao: () => { som.toca('tcharam'); G.mapa = false; G.vaiPara(id); } }, { pulsa: REGIOES[id] && !feita && id !== G.zona ? Math.sin(G.t * 4) : 0 }); if (feita) { x.fillStyle = '#ffd23f'; icone(x, 'estrela', a + rw * .72, b - rh * .6, u * 6); } }
+    const eu = (e, ic) => { const a = px(e.x + G.off.x), b = py(e.z + G.off.z) - u * 2; x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, u * 3.6, 0, 7); x.fill(); icone(x, ic, a, b, u * 5.4); }; if (G.par) eu(prima, G.dupla.icone); eu(heroi, soH ? 'heloisa' : 'davi');
+    bt({ id: 'fechaMapa', ic: 'certo', x: X0 + w / 2 - u * 5, y: Y0 - h / 2 + u * 5, r: u * 6, cor: '#7fe39a', acao: () => { som.toca('botao'); G.mapa = false; } }); }
   G.desenha = () => {
     const x = ctx, { W, H, u } = G; x.clearRect(0, 0, W, H); botoes = [];
     const R = Math.max(30, u * 8.2), M = R * 1.35;
@@ -404,14 +473,15 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
       bt({ ic: S.dormeAte > agora() ? 'lua' : temPresente() ? 'presente' : 'toca', x: W / 2, y: H * .84, r: u * 11.5, cor: temPresente() ? '#ffe9f1' : S.dormeAte > agora() ? '#31408f' : '#2fbf5a', acao: inicia }, { pulsa: Math.sin(G.t * 4) });
       if (G.abreDupla) { const s = G.dupla?.situacao, ruim = ['cheio', 'codigo', 'trocou', 'erro', 'semBanco'].includes(s); const r = u * 8.2, w = u * 31, estreita = W - r * 1.5 - w < W / 2 + u * 14, X = estreita ? W / 2 + w / 2 : W - r * 1.5, Y = H * .84 - (estreita ? u * 22 : 0), acao = () => { som.toca('botao'); G.abreDupla(); };
         x.fillStyle = 'rgba(10,30,70,.2)'; caixa(x, X - w, Y - r * .72 + u, w + r * .5, r * 1.44, r * .72); x.fill(); x.fillStyle = '#ff4f9a'; caixa(x, X - w, Y - r * .72, w + r * .5, r * 1.44, r * .72); x.fill();
-        x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = letra(u * 4.3); x.fillText('Jogar', X - r * .5 - w / 2, Y - u * 2.4); x.fillText('em dois', X - r * .5 - w / 2, Y + u * 2.5);
+        x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = letra(u * 4.3); x.fillText(G.dupla ? 'Em dois:' : 'Jogar', X - r * .5 - w / 2, Y - u * 2.4); x.fillText(!G.dupla ? 'em dois' : ruim ? 'ver aviso' : s === 'junto' ? 'os dois' : 'ligado', X - r * .5 - w / 2, Y + u * 2.5);
         for (const k of [.45, .8]) botoes.push({ id: 'dupla', x: X - w * k, y: Y, r: r * .72, acao });
         bt({ id: 'dupla', ic: 'dois', x: X, y: Y, r, cor: ruim ? '#ff8f8f' : s === 'junto' ? '#7fe39a' : '#ffe9f1', acao }); }
       if (G.versao) { x.font = letra(Math.max(12, u * 2.4)); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineWidth = u * .7; x.lineJoin = 'round'; x.strokeStyle = 'rgba(20,60,40,.55)'; x.strokeText('versão ' + G.versao, u * 2, H - u * 2); x.fillStyle = '#fff'; x.fillText('versão ' + G.versao, u * 2, H - u * 2); }
       return;
     }
+    if (naTerra()) placasDasPontes(x);
+    if (naTerra()) { if (G.marca) { const p = G.tela(G.marca.x, .1, G.marca.z); x.strokeStyle = `rgba(255,255,255,${G.marca.v})`; x.lineWidth = u * .9; x.beginPath(); x.ellipse(p.x, p.y, u * 4 * (1.6 - G.marca.v), u * 2.4 * (1.6 - G.marca.v), 0, 0, 7); x.stroke(); } }
     if (G.modo === 'mundo') {
-      if (G.marca) { const p = G.tela(G.marca.x, .1, G.marca.z); x.strokeStyle = `rgba(255,255,255,${G.marca.v})`; x.lineWidth = u * .9; x.beginPath(); x.ellipse(p.x, p.y, u * 4 * (1.6 - G.marca.v), u * 2.4 * (1.6 - G.marca.v), 0, 0, 7); x.stroke(); }
       const ms = G.missoes(), vis = [];
       for (const p of pontos) { if ((p.id === 'cama' || p.id === 'roupa') && mundo.telhado.visible) continue; const d = Math.hypot(p.x - heroi.x, p.z - heroi.z); if (d > 15) continue; if (p.id === 'ovo' && S.feitos.includes('ovo')) continue; if (p.id === 'bolo' && !mundo.chamas[0].visible) continue; if (cansado && p.id !== 'cama') continue; const q = G.tela(p.x, alturaPlaca(p), p.z); if (q.ok && q.x > -50 && q.x < W + 50 && q.y > -80) vis.push([d, p, q]); }
       vis.sort((a, b) => b[0] - a[0]).forEach(([d, p, q]) => { x.globalAlpha = limita((15 - d) / 4, 0, 1); const mis = ms.includes(p.id) && !S.feitos.includes(p.id); placa(x, p.id, q.x, q.y, u * (mis ? 5.6 : 4.4) * limita(1.2 - d * .025, .7, 1.1), mis, ms.includes(p.id) && !mis); x.globalAlpha = 1;
@@ -432,14 +502,20 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
       const ms = G.missoes(), r = u * 4.6, w = ms.length * r * 2.5 + r * .7; x.fillStyle = 'rgba(255,255,255,.82)'; caixa(x, W / 2 - w / 2, u * 1.6, w, r * 2.6, r * 1.1); x.fill(); ms.forEach((m, i) => { const X = W / 2 + (i - 1) * r * 2.5, Y = u * 1.6 + r * 1.3, f = S.feitos.includes(m); x.fillStyle = f ? COR[m] : 'rgba(60,90,140,.16)'; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.globalAlpha = f ? 1 : .5; icone(x, IC[m], X, Y, r * 1.45); x.globalAlpha = 1; if (f) { x.fillStyle = '#2fbf5a'; x.beginPath(); x.arc(X + r * .75, Y + r * .7, r * .42, 0, 7); x.fill(); icone(x, 'certo', X + r * .75, Y + r * .7, r * .6); } });
       icone(x, 'estrela', u * 7, u * 7.6, u * 9 * (1 + brilhaEst * .3)); x.font = letra(u * 6); x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineWidth = u * 1.4; x.strokeStyle = '#b86a00'; x.lineJoin = 'round'; x.strokeText(S.estrelas, u * 12.5, u * 8); x.fillStyle = '#fff'; x.fillText(S.estrelas, u * 12.5, u * 8);
     }
+    if (naTerra()) { bt({ id: 'mapa', ic: 'mapa', x: M * .62, y: M * 1.95, r: R * .7, cor: '#ffe9a3', acao: () => { som.toca('botao'); G.mapa = true; toque.mov = null; heroi.alvo = null; } }, { pulsa: G.destino ? Math.sin(G.t * 4) : 0 });
+      { const a = G.aventuras.atual(), n = a.passos.length, f = S.aventura.p.length, X = M * .62, Y = M * 3.1, r = R * .7; bt({ id: 'aventuras', ic: a.ic, x: X, y: Y, r, cor: '#fff', acao: () => { som.toca('botao'); toque.mov = null; heroi.alvo = null; G.aventuras.abre(); } }, { carga: f / n }); a.passos.forEach((_, i) => { x.fillStyle = i < f ? '#ffb52b' : 'rgba(255,255,255,.75)'; x.beginPath(); x.arc(X + (i - (n - 1) / 2) * u * 2.6, Y + r + u * 2.4, u * .95, 0, 7); x.fill(); }); }
+      const e = G.entrouEm; if (e && G.t - e.t < 3.4) { const k = Math.min(1, (G.t - e.t) * 4, (3.4 - G.t + e.t) * 2); x.globalAlpha = Math.max(0, k); G.titulo(x, TERRAS[e.id].nome, W / 2, H * .24, u * 9, '#fff', TERRAS[e.id].cor); x.globalAlpha = 1; } }
     if (tParabens > 0) { const k = Math.min(1, (14 - tParabens) * 2) * Math.min(1, tParabens); x.globalAlpha = k; G.titulo(x, 'Parabéns' + (cfg.nome ? ', ' + cfg.nome : '') + '!', W / 2, H * .25, u * 13 * (1 + Math.sin(G.t * 4) * .03), '#ffe066', '#ff4f79'); x.globalAlpha = 1; }
     if (G.modo === 'dormir') { x.fillStyle = `rgba(14,20,60,${.34 * G.noite})`; x.fillRect(0, 0, W, H); for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(255,255,255,${.35 + .35 * Math.sin(G.t * 1.5 + i * 2)})`; x.beginPath(); x.arc((i * 197 % 100) / 100 * W, (i * 71 % 34) / 100 * H, u * .4, 0, 7); x.fill(); } const ct = S.dormeAte - agora(), falta = limita(ct / (cfg.minutosDeDescanso * 6e4), 0, 1); [heroi, prima, ...caes].forEach((e, i) => { const p = G.tela(e.x, e.y + .9, e.z), f = (G.t * .45 + i * .3) % 1; x.globalAlpha = 1 - f; x.fillStyle = '#fff'; x.font = letra(u * (3 + f * 3)); x.textAlign = 'center'; x.fillText('Z', p.x + f * u * 6, p.y - f * u * 9); x.globalAlpha = 1; });
       if (ct <= 0) bt({ id: 'sol', ic: 'toca', x: W / 2, y: H * .2, r: u * 11, cor: '#ffb52b', acao: G.acorda }, { pulsa: Math.sin(G.t * 4) }); else bt({ id: 'lua', ic: 'lua', x: W / 2, y: H * .17, r: u * 9, cor: '#31408f', segura: true, acao() { } }, { carga: segura ? segura / 3 : 1 - falta }); }
     bt({ id: 'som', ic: som.ligado && (som.tocando || !som.pronto) ? 'som' : 'mudo', x: W - M * .62, y: M * .62, r: R * .56, cor: '#7f93b8', acao: () => { const mudo = som.ligado && !som.tocando && som.pronto; som.libera(); if (mudo) return; G.cala(); if (som.alterna()) { som.toca('botao'); if (G.modo === 'mundo') G.diz('somLigado'); } } });
+    if (G.mapa) { if (naTerra()) desenhaMapa(x, R, M, bt); else G.mapa = false; }
+    if (G.aventuras.aberto) { if (naTerra() && !G.jogo?.passeio && !G.dupla?.convite?.()) { botoes = []; G.aventuras.desenha(x, bt, caixa, letra); } else G.aventuras.aberto = false; }
+    if (passagem) { const k = Math.abs(1 - passagem.t * 2); x.fillStyle = '#ff7a5c'; x.beginPath(); x.rect(0, 0, W, H); x.arc(W / 2, H * .55, Math.max(0, k * Math.hypot(W, H) * .62), 0, 7, true); x.fill('evenodd'); }
   };
   G.tamanho = (W, H) => { G.W = W; G.H = H; G.u = Math.min(W, H) / 100; cam.aspect = W / H; cam.updateProjectionMatrix(); };
   // qualidade: 0 = tudo, 1 = médio, 2 = mais leve (o jogo desce sozinho se o aparelho engasgar)
-  G.nivelQ = 0; G.qualidade = q => { G.nivelQ = q; const a = [40, 34, 26][q], b = [105, 80, 58][q]; cena.fog.near = luz.nevoaA.value = a; cena.fog.far = luz.nevoaB.value = b; cam.far = b + 25; cam.updateProjectionMatrix(); mundo.nuvens.visible = q < 2; mundo.ilhota.visible = q < 2; }; G.qualidade(0);
+  G.nivelQ = 0; G.qualidade = q => { G.nivelQ = q; const a = [40, 34, 26][q], b = [105, 80, 58][q]; cena.fog.near = luz.nevoaA.value = a; cena.fog.far = luz.nevoaB.value = b; cam.far = b + 25; G.vista = b - 8; cam.updateProjectionMatrix(); mundo.nuvens.visible = q < 2; mundo.ilhota.visible = q < 2; }; G.qualidade(0);
   G.dorme = dorme; G.inicia = inicia; G.toque = toque; G.cansa = () => { S.jogado = cfg.minutosDeJogo * 60 + 1; }; G.estaCansado = () => cansado; G.periodoFesta = periodoFesta;
   Object.values(JOGOS).forEach(j => j.prepara?.(G));
   return G;

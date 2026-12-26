@@ -1,6 +1,7 @@
 // Tudo o que a Heloísa e os amigos falam. {nome} vira ", Davi" e {chama} vira "Davi, " (ou somem, se não houver nome).
 // Frases curtas: soam melhor na voz do aparelho e são fáceis de uma criança gravar.
 export const FALAS = {
+  aventuraFim: ['Aventura completa! Olha a nossa casa!', ['estrela', 'casa']],
   oi: ['Oi{nome}! Que bom que você veio! Vamos brincar?', ['coracao', 'mao']],
   andar: ['Arrasta o dedo pra andar. O botão laranja pula!', ['arrasta', 'pulo']],
   segue: ['{chama}me segue!', ['mao', 'coracao']],
@@ -52,7 +53,32 @@ export const FALAS = {
   noite: ['Boa noite{nome}! Amanhã tem surpresa nova!', ['lua', 'coracao']],
   dia: ['Bom dia{nome}! Vamos brincar?', ['estrela', 'coracao']],
   amigos: ['Você achou todos os amigos!', ['coracao', 'estrela']],
-  somLigado: ['Oi{nome}! Agora dá pra me ouvir!', ['som', 'coracao']]
+  somLigado: ['Oi{nome}! Agora dá pra me ouvir!', ['som', 'coracao']],
+  // Praça das Brincadeiras
+  praca: ['Uau! A praça das brincadeiras!', ['escorrega', 'estrela']],
+  pula: ['Pula, pula, pula!', ['trampolim', 'pulo']],
+  bolinhas: ['Mergulha nas bolinhas!', ['bolinhas']],
+  escorrega: ['Lá vou eu! Uhuuu!', ['escorrega']],
+  balanco: ['Toca pra balançar mais alto!', ['dedo', 'balanco']],
+  gangorra: ['Toca pra subir! Agora sou eu!', ['dedo', 'gangorra']],
+  danca: ['Dança comigo!', ['nota', 'coracao']],
+  pracaFim: ['Brincamos em tudo! Que dia legal!', ['estrela', 'coracao']],
+  prima: ['Esse é o meu cantinho! Vem brincar!', ['heloisa', 'coracao']],
+  bolhas: ['Estoura as bolhas!', ['bolha', 'dedo']],
+  cores: ['Olha as cores e repete!', ['cores', 'orelha']],
+  lanche: ['Hora do lanche! O que cada um quer?', ['maca', 'interrogacao']],
+  circuito: ['Corre, pula e passa em tudo!', ['cone', 'pulo']],
+  pinta: ['Pisa no chão e pinta tudo!', ['tinta', 'pata']],
+  presentes: ['Leva cada presente para a caixa da mesma cor!', ['presente', 'coracao']],
+  primaFim: ['Adorei brincar no meu cantinho!', ['estrela', 'coracao']],
+  floresta: ['Que floresta encantada!', ['folha', 'estrela']],
+  cogumelos: ['Pula nos cogumelos!', ['cogumelo', 'pulo']],
+  pesca: ['Quando o peixe morder, toca nele!', ['peixe', 'dedo']],
+  comida: ['Os bichinhos estão com fome!', ['cenoura', 'coracao']],
+  borboletas: ['Pega as borboletas!', ['borboleta', 'mao']],
+  cacada: ['Acha o X e cava o tesouro!', ['xis', 'bau']],
+  arvore: ['Sobe na casa da árvore!', ['arvore', 'escorrega']],
+  florestaFim: ['A gente explorou a floresta toda!', ['estrela', 'folha']]
 };
 export const AMIGOS = {
   tico: ['Oi! Eu sou o Tico, o pirata! Tem tesouro nessa pedra!', ['gema', 'picareta']],

@@ -5,7 +5,7 @@ import { criaJogo } from './jogo.js';
 import { som, configuraVoz, temVoz } from './som.js';
 import { ligaDupla, quemSou } from './ligacao.js';
 
-const VERSAO = '8'; // aparece na abertura; igual ao número do sw.js
+const VERSAO = '11'; // aparece na abertura; igual ao número do sw.js
 const $ = id => document.getElementById(id), tela3d = $('mundo'), hud = $('hud'), ctx = hud.getContext('2d');
 const url = new URLSearchParams(location.search), noQuadro = (() => { try { return self !== top; } catch { return true; } })();
 const eu = noQuadro ? null : quemSou(); // no modo de dois, quem joga neste aparelho
@@ -49,8 +49,8 @@ function comeca() {
 
   let espera = 0; addEventListener('resize', () => { clearTimeout(espera); G.soltaTudo(); espera = setTimeout(ajusta, 120); });
   const some = () => { G.soltaTudo(); G.salva(); som.pausa(true); dupla?.some(); };
-  document.addEventListener('visibilitychange', () => { if (document.hidden) some(); else { som.pausa(false); acordada(); antes = 0; limpaMedida(); } });
-  addEventListener('pagehide', some); addEventListener('blur', () => G.soltaTudo());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) some(); else { som.pausa(false); dupla?.volta(); acordada(); antes = 0; limpaMedida(); } });
+  addEventListener('pagehide', some); addEventListener('pageshow', () => { if (!document.hidden) dupla?.volta(); }); addEventListener('blur', () => G.soltaTudo());
   tela3d.addEventListener('webglcontextlost', e => { e.preventDefault(); some(); setTimeout(() => { if (renderer.getContext().isContextLost()) location.reload(); }, 2500); });
 
   $('carregando').remove();
