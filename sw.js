@@ -1,6 +1,6 @@
 // Guarda o jogo inteiro no aparelho, para funcionar sem internet.
 // Mudou algum arquivo do jogo (fora o config.js)? Aumente o número da versão.
-const VERSAO = 'ilha-11';
+const VERSAO = 'ilha-12';
 const ARQUIVOS = [
   './', './index.html', './config.js', './manifest.webmanifest',
   './js/main.js', './js/jogo.js', './js/minijogos.js', './js/regioes.js', './js/terras.js', './js/cantinho.js', './js/floresta.js', './js/aventuras.js', './js/mundo.js', './js/bonecos.js', './js/pecas.js', './js/icones.js', './js/falas.js', './js/som.js',

@@ -5,7 +5,7 @@ import { criaJogo } from './jogo.js';
 import { som, configuraVoz, temVoz } from './som.js';
 import { ligaDupla, quemSou } from './ligacao.js';
 
-const VERSAO = '11'; // aparece na abertura; igual ao número do sw.js
+const VERSAO = '12'; // aparece na abertura; igual ao número do sw.js
 const $ = id => document.getElementById(id), tela3d = $('mundo'), hud = $('hud'), ctx = hud.getContext('2d');
 const url = new URLSearchParams(location.search), noQuadro = (() => { try { return self !== top; } catch { return true; } })();
 const eu = noQuadro ? null : quemSou(); // no modo de dois, quem joga neste aparelho
@@ -44,6 +44,10 @@ function comeca() {
   // cada navegador aceita um tipo de toque para soltar o som: tentamos em todos
   for (const n of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(n, () => som.libera(), { capture: true, passive: true });
   hud.addEventListener('pointercancel', e => G.toqueFim(e.pointerId, true));
+  // teclado: setinhas e WASD (pela posição da tecla, com Caps Lock ou não). A telinha do código continua livre para digitar.
+  const TECLAS = { ArrowUp: 'y-1', KeyW: 'y-1', ArrowDown: 'y1', KeyS: 'y1', ArrowLeft: 'x-1', KeyA: 'x-1', ArrowRight: 'x1', KeyD: 'x1' };
+  addEventListener('keydown', e => { const t = TECLAS[e.code]; if (!t) return; if (e.ctrlKey || e.metaKey || e.altKey) { G.soltaTudo(); return; } if (document.getElementById('dupla') || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '')) return; e.preventDefault(); if (!e.repeat) G.tecla(e.code, t, true); });
+  addEventListener('keyup', e => { const t = TECLAS[e.code]; if (t) G.tecla(e.code, t, false); });
   for (const n of ['contextmenu', 'dragstart', 'selectstart', 'gesturestart']) addEventListener(n, e => e.preventDefault());
   addEventListener('touchmove', e => e.preventDefault(), op);
 

@@ -278,8 +278,12 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   };
   G.toqueMove = (id, x, y) => { const d = toque.dedos.get(id); if (!d || d.b) return; d.x = x; d.y = y; if (!d.arrasta && Math.hypot(x - d.x0, y - d.y0) > G.u * 2.2) { d.arrasta = true; if (!toque.mov?.arrasta) toque.mov = d; } if (d.arrasta) { G.jogo?.arrasta?.(G, d); const L = G.u * 9, dx = d.x - d.x0, dy = d.y - d.y0, q = Math.hypot(dx, dy); if (q > L) { d.x0 = d.x - dx / q * L; d.y0 = d.y - dy / q * L; } } };
   G.toqueFim = (id, cancel) => { const d = toque.dedos.get(id); toque.dedos.delete(id); if (!d) return; if (d.b) { segura = 0; return; } if (toque.mov === d) toque.mov = null; if (!cancel && !d.feito && (G.jogo?.toqueLargo ? !d.usado : !d.arrasta && G.t - d.t < .6)) toca(d.x, d.y); };
-  G.soltaTudo = () => { toque.dedos.clear(); toque.mov = null; segura = 0; };
-  G.manche = () => { const d = toque.mov; if (!d?.arrasta || !temManche()) return null; const L = G.u * 9, x = (d.x - d.x0) / L, y = (d.y - d.y0) / L, q = Math.hypot(x, y); return q < .12 ? null : { x: x / Math.max(1, q), y: y / Math.max(1, q), q: Math.min(1, q) }; };
+  // teclado (computador): setinhas ou WASD andam como o dedo; na corrida, esquerda e direita viram o carro
+  const teclas = new Set(); // 'x-1', 'x1', 'y-1', 'y1' por tecla: duas teclas do mesmo lado não se atrapalham
+  const eixo = e => [...teclas].some(t => t.startsWith(e + '1')) - [...teclas].some(t => t.startsWith(e + '-1'));
+  G.tecla = (cod, eixoDir, desce) => { const k = eixoDir + ':' + cod; if (!desce) { teclas.delete(k); return; } if (teclas.has(k)) return; teclas.add(k); if (G.mapa) G.mapa = false; if (G.aventuras.aberto) G.aventuras.fecha(); if (eixoDir[0] === 'x' && G.jogo?.vira && !G.jogo.fim) G.jogo.vira(eixoDir === 'x1' ? 1 : -1); };
+  G.soltaTudo = () => { teclas.clear(); toque.dedos.clear(); toque.mov = null; segura = 0; };
+  G.manche = () => { const d = toque.mov; if (!temManche()) return null; if (!d?.arrasta) { if (!teclas.size) return null; const x = eixo('x'), y = eixo('y'), q = Math.hypot(x, y); return q ? { x: x / q, y: y / q, q: 1 } : null; } const L = G.u * 9, x = (d.x - d.x0) / L, y = (d.y - d.y0) / L, q = Math.hypot(x, y); return q < .12 ? null : { x: x / Math.max(1, q), y: y / Math.max(1, q), q: Math.min(1, q) }; };
   const segurando = () => { if (G.modo !== 'mundo' && !G.jogo?.regiao) return; for (const d of [...toque.dedos.values()]) if (!d.b && !d.arrasta && !d.feito && G.t - d.t > .45) { d.feito = true; toca(d.x, d.y); } }; // dedo parado na tela: vai até lá, uma vez
 
   const perto = (px, py, x, y, z, r) => { const p = G.tela(x, y, z); return p.ok && Math.hypot(p.x - px, p.y - py) < r; };
