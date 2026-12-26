@@ -6,18 +6,20 @@ import { som, fala, calar, falando, temGravacao } from './som.js';
 import { icone, botao, caixa } from './icones.js';
 import { FALAS, AMIGOS } from './falas.js';
 import { JOGOS } from './minijogos.js';
+import { foguete } from './foguete.js';
 import { REGIOES } from './regioes.js';
 import './cantinho.js';
 import './floresta.js';
 import './mar.js';
+import './lua.js';
 import { criaAventuras } from './aventuras.js';
-import { TERRAS, MEIA, casa, naPonte, pontesDe, caminho, dentro, desvia } from './terras.js';
+import { TERRAS, ANEL, PARADO, MEIA, casa, naPonte, pontesDe, caminho, dentro, desvia } from './terras.js';
 
 const GRAV = 24, PULO = 8.7;
 export const VEL = 5.2;
 const MISSOES = ['mina', 'pular', 'blocos', 'corrida', 'esconde', 'horta'];
-const COR = { ovo: '#ff8fd8', pular: '#33b6ff', corrida: '#ffd23f', mina: '#9a7bff', blocos: '#ff9f1c', esconde: '#5fcf5a', horta: '#8ed63f', bolo: '#ff9ec4', cama: '#5ac8fa', roupa: '#b58cff' };
-const IC = { ovo: 'ovo', pular: 'nuvem', corrida: 'carro', mina: 'picareta', blocos: 'bloco', esconde: 'esconde', horta: 'semente', bolo: 'bolo', cama: 'cama', roupa: 'roupa' };
+const COR = { ovo: '#ff8fd8', pular: '#33b6ff', corrida: '#ffd23f', mina: '#9a7bff', blocos: '#ff9f1c', esconde: '#5fcf5a', horta: '#8ed63f', bolo: '#ff9ec4', cama: '#5ac8fa', roupa: '#b58cff', foguete: '#ff4f5e' };
+const IC = { ovo: 'ovo', pular: 'nuvem', corrida: 'carro', mina: 'picareta', blocos: 'bloco', esconde: 'esconde', horta: 'semente', bolo: 'bolo', cama: 'cama', roupa: 'roupa', foguete: 'foguete' };
 
 export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), aleatorio = Math.random, quem = null }) {
   const soH = quem === 'heloisa', eu = soH ? cfg.prima : cfg.heroi, dela = soH ? cfg.heroi : cfg.prima; // no aparelho da Heloísa, quem joga é ela e o companheiro é o Davi
@@ -204,7 +206,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   // o ar de cada terra (fundo do mar, Lua): vai mudando aos poucos quando ele atravessa
   const CA = new T.Color(); G.K = 0; G.amb = null; let longe = false;
   const MAR = TERRAS.mar, noMar = e => { const x = e.x + G.off.x - MAR.x, z = e.z + G.off.z - MAR.z; return (G.modo === 'mundo' || !!G.jogo?.regiao) && x > -26 && x < 24 && Math.abs(z) < 17; };
-  function ambiente(dt) { heroi.agua = noMar(heroi); prima.agua = noMar(prima); const R = G.jogo, quer = R?.amb && !R.fora ? 1 : 0; if (quer) G.amb = R.amb; if (!G.amb) return 0; G.K = Math.abs(quer - G.K) < .01 ? quer : rumo(G.K, quer, 2.6, dt);
+  function ambiente(dt) { const naLua = !!(G.jogo?.lua || G.jogo?.voo); heroi.lua = prima.lua = naLua; caes.forEach(c => c.lua = naLua); heroi.agua = noMar(heroi); prima.agua = noMar(prima); const R = G.jogo, quer = R?.amb && !R.fora ? 1 : 0; if (quer) G.amb = R.amb; if (!G.amb) return 0; G.K = Math.abs(quer - G.K) < .01 ? quer : rumo(G.K, quer, 2.6, dt);
     const [a, b] = G.nevoa, [c, d] = G.amb.nevoa.map(v => G.H > G.W ? v * 1.6 : v); cena.fog.near = luz.nevoaA.value = a + (c - a) * G.K; cena.fog.far = luz.nevoaB.value = b + (Math.min(b, d) - b) * G.K;
     const l = G.K > .97 && !!R?.amb.some(G); if (l !== longe) { longe = l; mundo.g.traverse(o => { if (o !== mundo.mar) o.layers.set(l ? 1 : 0); }); } return G.K; } // a ilha, que já sumiu no azul, nem é desenhada
   G.vao = m => { const t = TERRAS[casa(m)]; return { x: t.x - G.off.x, z: t.z - G.off.z }; }; // quanto somar às contas de outra terra para ter as daqui
@@ -238,6 +240,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (id === 'roupa') { S.roupa = (S.roupa + 1) % ROUPAS.length; vista(); G.salva(); som.toca('roupa'); G.confete(heroi.x, 1.2, heroi.z, 26, 3); G.diz('roupa', prima, true); return; }
     if (id === 'cama') { if (cansado) dorme(); else { G.modo = 'soneca'; G.soneca = 3.6; heroi.x = mundo.cama.x; heroi.z = mundo.cama.z; heroi.y = mundo.cama.y; heroi.ang = 0; heroi.pose = 'dorme'; G.diz('soneca'); som.toca('bocejo'); } return; }
     if (cansado) { chama(true); return; }
+    if (id === 'foguete') { G.voa('lua'); return; }
     if (id === 'ovo' && S.feitos.includes('ovo') && G.par?.m !== 'ovo') { if (faz('ovoAmanha') > 8) G.diz('ovoAmanha', prima, true); return; }
     G.guia = null; heroi.alvo = null; toque.mov = null; som.toca('tcharam');
     G.modo = id; G.jogo = JOGOS[id]; if (G.jogo.monta && !G.jogo.g) G.jogo.monta(G); G.dupla?.entra(id); G.jogo.entra(G);
@@ -247,6 +250,11 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   // cenário que só existe enquanto está sendo usado: libera a memória ao sair
   const desmonta = J => { if (!J?.monta || !J.g || J.regiao) return; J.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.material?.isMeshBasicMaterial && o.material !== materialSombra) o.material.dispose(); }); limpa(J.g); J.soltas?.().forEach(g => g.dispose()); cena.remove(J.g); J.g = null; };
   let fezNaIlha = null;
+  // o foguete: entra, voa e pousa do outro lado
+  const embarca = () => { G.jogo?.sai?.(G); G.dupla?.saiu(); G.guia = null; G.marca = null; heroi.alvo = null; toque.mov = null; coracoes.length = 0; G.K = 0; };
+  G.voa = para => { if (passagem) return; som.toca('tcharam'); G.cortina(() => { embarca(); foguete.para = para; if (!foguete.g) foguete.monta(G); G.modo = 'foguete'; G.jogo = foguete; foguete.entra(G); }); };
+  G.pousa = em => G.cortina(() => { embarca(); desmonta(foguete); const p = ANEL[em]; G.entraMundo(false); if (em !== 'mundo') { troca(em); G.amb = G.jogo.amb; G.K = 1; }
+    heroi.x = p.x + (em === 'mundo' ? 0 : 1.2); heroi.z = p.z + 1.7; heroi.y = 0; heroi.ang = 0; if (!G.par) Object.assign(prima, { x: heroi.x + 1.5, z: heroi.z + .3, y: 0, ang: 0 }); caes.forEach((c, i) => Object.assign(c, { x: heroi.x - 1.3 - i * .7, z: heroi.z + .6 + i * .4, y: 0 })); if (em === 'mundo') { const q = pontos.find(q => q.id === 'foguete'); q.saiu = false; chama(false); } G.salva(); G.camSegue(); G.corta0 = true; som.toca('pouso'); G.confete(heroi.x, .4, heroi.z - 1, 24, 4, ['#fff', '#dfe6f0'], 2); });
   G.volta = (fez, ancora) => { const id = G.modo, novo = fez && !S.feitos.includes(id); G.jogo?.sai?.(G); G.dupla?.saiu(); desmonta(G.jogo); if (fez) { if (novo) S.feitos.push(id); fezNaIlha = id; }
     const p = ancora || pontos.find(q => q.id === id); if (p) { heroi.x = p.x; heroi.z = p.z + .2; heroi.y = 0; prima.x = p.x + 1.7; prima.z = p.z + .8; prima.y = 0; caes.forEach((c, i) => { c.x = p.x - 1.4 - i * .7; c.z = p.z + 1 + i * .4; c.y = 0; }); }
     G.salva(); const tudo = novo && !proxima(); G.entraMundo(!tudo); if (fezNaIlha) { G.aventuras.fez('mundo', fezNaIlha); fezNaIlha = null; if (!tudo) chama(false); } G.corta0 = true; if (tudo) { G.festa(false); G.diz('tudo'); } };
@@ -311,6 +319,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     if (perto(x, y, prima.x, prima.y + .9, prima.z, R)) { if (G.par) { G.dupla.evento('c'); G.coracao(prima.x, prima.y + 2.1, prima.z); som.toca('psiu'); return; } falaNoToque(); prima.pose = 'aceno'; setT(1.6, () => { if (prima.pose === 'aceno') prima.pose = ''; }); return; }
     if (Math.hypot(heroi.x, heroi.z - 1) < 6 && perto(x, y, 0, 2.4, 0, R * 1.3) && mundo.chamas[0].visible) { G.apagaVelas(); return; }
     for (const p of pontos) if (!(p.id === 'cama' || p.id === 'roupa') && perto(x, y, p.x, alturaPlaca(p), p.z, R)) { heroi.alvo = { x: p.x, z: p.z }; heroi.tAlvo = 0; som.toca('botao'); return; }
+    { const p = PARADO.mundo, vai = ANEL.mundo; if (Math.hypot(p.x - heroi.x, p.z - heroi.z) < 17 && [1.2, 3, 5].some(y0 => perto(x, y, p.x, y0, p.z, R))) { heroi.alvo = { x: vai.x, z: vai.z }; heroi.tAlvo = 0; som.toca('botao'); return; } } // tocou no foguete: vai até a rodinha dele
     const c = G.noChao(x, y); if (c && !G.alvoNoMapa(c)) { const d = Math.hypot(c.x, c.z), M = raioIlha(Math.atan2(c.z, c.x)); if (d > M) { c.x *= M / d; c.z *= M / d; } heroi.alvo = c; heroi.tAlvo = 0; som.toca('aqui'); G.marca = { ...c, v: 1 }; }
   }
   G.tocaEm = toca;
@@ -363,7 +372,7 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
       G.vaiAte(c, ax, az, c.lento ? vel : 0, dt, c.lento ? .3 : 99, op); c.pose = c.v < .2 ? 'senta' : ''; c.anima(dt, c.v);
     });
   };
-  G.controla = controla; G.camSegue = () => G.camera(heroi.x, 8.6 + heroi.y * .3, heroi.z + 11.6, heroi.x, 1 + heroi.y * .6, heroi.z - 1);
+  G.controla = controla; G.camSegue = () => G.jogo?.lua ? G.camera(heroi.x, 7.2 + heroi.y * .4, heroi.z + 13.4, heroi.x, 2.9 + heroi.y * .6, heroi.z - 1) : G.camera(heroi.x, 8.6 + heroi.y * .3, heroi.z + 11.6, heroi.x, 1 + heroi.y * .6, heroi.z - 1);
   G.passos = (dt, v) => { if (v > 1 && heroi.chao) { heroi.pas = (heroi.pas || 0) + v * dt; if (heroi.pas > 1.5) { heroi.pas = 0; som.toca('passo'); } } };
   G.horaDeDescansar = () => S.jogado > cfg.minutosDeJogo * 60;
   function passoMundo(dt) {
@@ -472,10 +481,10 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
   function desenhaMapa(x, R, M, bt) { const { W, H, u } = G; botoes = []; x.fillStyle = 'rgba(12,50,90,.55)'; x.fillRect(0, 0, W, H);
     const h = Math.min(H * .92, W * .8), w = h * 1.12, X0 = W / 2, Y0 = H / 2, k = h * .9 / 132, px = v => X0 + (v - 21) * k, py = v => Y0 + (v + 35) * k; x.fillStyle = '#fff'; caixa(x, X0 - w / 2 - u, Y0 - h / 2 - u, w + u * 2, h + u * 2, u * 7); x.fill(); x.fillStyle = '#62cfe6'; caixa(x, X0 - w / 2, Y0 - h / 2, w, h, u * 6); x.fill();
     x.strokeStyle = '#c98448'; x.lineWidth = u * 2; x.lineCap = 'butt'; for (const id of TODAS) for (const q of pontesDe(id)) if (q.p.a === id) { const p = q.p, v = p.e === 'z' ? [p.c, p.p0 + 3, p.c, p.p1 - 3] : [p.p0 - 3, p.c, p.p1 + 3, p.c]; x.beginPath(); x.moveTo(px(v[0]), py(v[1])); x.lineTo(px(v[2]), py(v[3])); x.stroke(); }
-    for (const id of TODAS) { const T = TERRAS[id], l = T.lim, a = px(T.x), b = py(T.z), rw = (l ? (l.x1 - l.x0) / 2 + 3 : 28) * k, rh = (l ? 15.5 : 28) * k, feita = REGIOES[id]?.memoria(G).hoje.length;
-      x.fillStyle = '#ffe6a8'; caixa(x, a - rw - u, b - rh - u, (rw + u) * 2, (rh + u) * 2, l ? u * 6 : rw); x.fill(); x.fillStyle = REGIOES[id]?.agua ? '#3f9fe8' : '#7fd957'; caixa(x, a - rw, b - rh, rw * 2, rh * 2, l ? u * 5 : rw); x.fill();
+    for (const id of TODAS) { const T = TERRAS[id], l = T.lim, lua = REGIOES[id]?.lua, a = px((T.mapa || T).x), b = py((T.mapa || T).z), rw = (l ? (l.x1 - l.x0) / 2 + 3 : 28) * k, rh = (l ? 15.5 : 28) * k, feita = REGIOES[id]?.memoria(G).hoje.length;
+      if (lua) { x.fillStyle = '#16204a'; caixa(x, a - rw - u, b - rh - u * 2, (rw + u) * 2, (rh + u * 2) * 2, u * 6); x.fill(); x.fillStyle = '#c9cede'; x.beginPath(); x.arc(a, b, rh, 0, 7); x.fill(); x.fillStyle = '#ffd23f'; for (const [i, j] of [[-.8, -.6], [.78, -.75], [.85, .5], [-.72, .7]]) icone(x, 'estrela', a + i * rw, b + j * rh, u * 2.6); } else { x.fillStyle = '#ffe6a8'; caixa(x, a - rw - u, b - rh - u, (rw + u) * 2, (rh + u) * 2, l ? u * 6 : rw); x.fill(); x.fillStyle = REGIOES[id]?.agua ? '#3f9fe8' : '#7fd957'; caixa(x, a - rw, b - rh, rw * 2, rh * 2, l ? u * 5 : rw); x.fill(); }
       bt({ id: 'terra-' + id, ic: T.ic, x: a, y: b, r: Math.min(rh * .8, u * 11), cor: T.cor, acao: () => { som.toca('tcharam'); G.mapa = false; G.vaiPara(id); } }, { pulsa: REGIOES[id] && !feita && id !== G.zona ? Math.sin(G.t * 4) : 0 }); if (feita) { x.fillStyle = '#ffd23f'; icone(x, 'estrela', a + rw * .72, b - rh * .6, u * 6); } }
-    const eu = (e, ic) => { const a = px(e.x + G.off.x), b = py(e.z + G.off.z) - u * 2; x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, u * 3.6, 0, 7); x.fill(); icone(x, ic, a, b, u * 5.4); }; if (G.par) eu(prima, G.dupla.icone); eu(heroi, soH ? 'heloisa' : 'davi');
+    const eu = (e, ic) => { const l = TERRAS.lua, na = e.z + G.off.z < l.z + 60, a = px(e.x + G.off.x + (na ? l.mapa.x - l.x : 0)), b = py(e.z + G.off.z + (na ? l.mapa.z - l.z : 0)) - u * 2; if (e.y < -30) return; x.fillStyle = '#fff'; x.beginPath(); x.arc(a, b, u * 3.6, 0, 7); x.fill(); icone(x, ic, a, b, u * 5.4); }; if (G.par) eu(prima, G.dupla.icone); eu(heroi, soH ? 'heloisa' : 'davi');
     bt({ id: 'fechaMapa', ic: 'certo', x: X0 + w / 2 - u * 5, y: Y0 - h / 2 + u * 5, r: u * 6, cor: '#7fe39a', acao: () => { som.toca('botao'); G.mapa = false; } }); }
   G.desenha = () => {
     const x = ctx, { W, H, u } = G; x.clearRect(0, 0, W, H); botoes = [];
@@ -503,13 +512,13 @@ export function criaJogo({ renderer, ctx, cfg, disco, agora = () => Date.now(), 
     }
     G.jogo?.desenha?.(G, x, { R, M, bt });
     for (const c of coracoes) { const p = G.tela(c.x, c.y, c.z); x.globalAlpha = Math.min(1, c.v * 2); icone(x, 'coracao', p.x + Math.sin(c.v * 9) * u, p.y, u * 6); x.globalAlpha = 1; }
-    if (G.balao) G.balaoEm(x, G.balao);
+    if (G.balao && !G.jogo?.passeio?.tela) G.balaoEm(x, G.balao);
     if (G.dupla) desenhaDupla(x, R, M, bt);
     if (G.mostraAmigos > 0) npcs.forEach((n, i) => { x.globalAlpha = S.amigos.includes(n.id) ? 1 : .3; icone(x, 'coracao', W / 2 + (i - 2) * u * 9, H * .3, u * 8 * (S.amigos.includes(n.id) ? 1 + Math.sin(G.t * 6 + i) * .08 : 1)); x.globalAlpha = 1; });
     // manche
     const mv = toque.mov; if (mv?.arrasta && temManche()) { const L = u * 9, m = G.manche(), X = mv.x0 + (m?.x || 0) * L, Y = mv.y0 + (m?.y || 0) * L;
       x.fillStyle = 'rgba(255,255,255,.3)'; x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = u * .7; x.beginPath(); x.arc(mv.x0, mv.y0, L * 1.15, 0, 7); x.fill(); x.stroke(); x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y, u * 5, 0, 7); x.fill(); x.fillStyle = '#5ac8fa'; x.beginPath(); x.arc(X, Y, u * 3.4, 0, 7); x.fill(); }
-    if (G.modo === 'mundo' || G.jogo?.fisica) bt({ id: 'pulo', ic: 'pulo', x: W - M * 1.15, y: H - M * 1.15, r: R * 1.3, cor: '#ff9f1c', acao: () => { if (!G.pula()) heroi.quer = G.t; } });
+    if (G.modo === 'mundo' || G.jogo?.fisica && !G.jogo.voo && !G.jogo.passeio?.semPulo) bt({ id: 'pulo', ic: 'pulo', x: W - M * 1.15, y: H - M * 1.15, r: R * 1.3, cor: '#ff9f1c', acao: () => { if (!G.pula()) heroi.quer = G.t; } });
     if (G.jogo) bt({ id: 'casa', ic: 'casa', x: M * .8, y: M * .8, r: R * .78, cor: '#5ac8fa', acao: () => { som.toca('botao'); G.cala(); (G.jogo.fecha || (() => G.volta(false)))(G); } });
     if (G.modo === 'mundo') { // figurinhas do dia e estrelas
       const ms = G.missoes(), r = u * 4.6, w = ms.length * r * 2.5 + r * .7; x.fillStyle = 'rgba(255,255,255,.82)'; caixa(x, W / 2 - w / 2, u * 1.6, w, r * 2.6, r * 1.1); x.fill(); ms.forEach((m, i) => { const X = W / 2 + (i - 1) * r * 2.5, Y = u * 1.6 + r * 1.3, f = S.feitos.includes(m); x.fillStyle = f ? COR[m] : 'rgba(60,90,140,.16)'; x.beginPath(); x.arc(X, Y, r, 0, 7); x.fill(); x.globalAlpha = f ? 1 : .5; icone(x, IC[m], X, Y, r * 1.45); x.globalAlpha = 1; if (f) { x.fillStyle = '#2fbf5a'; x.beginPath(); x.arc(X + r * .75, Y + r * .7, r * .42, 0, 7); x.fill(); icone(x, 'certo', X + r * .75, Y + r * .7, r * .6); } });

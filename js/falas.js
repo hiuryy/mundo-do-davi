@@ -87,7 +87,17 @@ export const FALAS = {
   perola: ['Onde está a pérola? Olha bem!', ['concha']],
   letras: ['Pega as letras na ordem e abre o baú!', ['letras', 'bau']],
   baleia: ['Vamos passear de baleia!', ['baleia', 'coracao']],
-  marFim: ['A gente conheceu o mar inteiro!', ['estrela', 'peixe']]
+  marFim: ['A gente conheceu o mar inteiro!', ['estrela', 'peixe']],
+  foguete: ['Três, dois, um... Decolar!', ['foguete', 'lua']],
+  vooVolta: ['Vamos voltar pra casa!', ['foguete', 'casa']],
+  lua: ['A gente tá na Lua! Olha os alienígenas!', ['lua', 'et']],
+  crateras: ['Quando o alienígena aparecer, toca nele!', ['et', 'dedo']],
+  jipe: ['Vamos dirigir na Lua e pegar os cristais!', ['jipe', 'gema']],
+  pegadas: ['Olha, pegadas! De quem será?', ['pegada', 'interrogacao']],
+  robo: ['O robô tá dormindo! Bota a peça no lugar certo!', ['robo', 'estrela']],
+  constela: ['Liga as estrelas e descobre o desenho!', ['luneta', 'estrela']],
+  disco: ['Leva os bebês pra mamãe deles!', ['disco', 'coracao']],
+  luaFim: ['A gente descobriu a Lua inteira!', ['estrela', 'lua']]
 };
 export const AMIGOS = {
   tico: ['Oi! Eu sou o Tico, o pirata! Tem tesouro nessa pedra!', ['gema', 'picareta']],

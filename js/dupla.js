@@ -10,7 +10,7 @@ import { som } from './som.js';
 
 const POSES = ['', 'aceno', 'aponta', 'festa', 'esconde', 'senta', 'dorme', 'danca', 'risada', 'surpresa'];
 const JUNTOS = ['ovo', 'pular', 'corrida', 'mina', 'blocos', 'esconde', 'horta'];
-const SEPARADO = ['pular', 'corrida', 'mina']; // estes têm um cenário só deles
+const SEPARADO = ['pular', 'corrida', 'mina', 'foguete']; // estes têm um cenário só deles
 const ANTES = ['inicio', 'presente', 'abrindo'];
 const RITMO = .125, BATE = 2, MUDO = 7, DIA = 1e5; // manda até 8 vezes por segundo e, parado, um sinal de vida a cada 2 s
 const r2 = v => Math.round((+v || 0) * 100) / 100;

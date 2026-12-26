@@ -1,13 +1,13 @@
 // A ilha: chão, casinha, árvores, lugares das brincadeiras.
 import { T, malha, malhas, grupo, sorteio, junta, materialSombra } from './pecas.js';
-import { grades, pecasPontes, pontesDe } from './terras.js';
+import { grades, pecasPontes, pontesDe, pecasFoguete, ANEL, PARADO } from './terras.js';
 import { sombra } from './bonecos.js';
 
 export const raioIlha = a => 27.5 + Math.sin(a * 3 + 1) * 1.6 + Math.sin(a * 5) * 1.1;
 export const LUGARES = {
   bolo: { x: 0, z: 0 }, casa: { x: 0, z: -20 }, cama: { x: -2.9, z: -20.2 }, roupa: { x: 3, z: -20.4 },
   pular: { x: 17, z: -9 }, corrida: { x: -17, z: -9 }, mina: { x: 17.5, z: 6 }, blocos: { x: -16, z: 7 },
-  ovo: { x: 7.5, z: 14 }, esconde: { x: -7, z: 15 }, mola: { x: 9, z: -4.5 }, gol: { x: -8.5, z: -7 }, horta: { x: -8.3, z: -11.6 }
+  ovo: { x: 7.5, z: 14 }, esconde: { x: -4.6, z: 15 }, mola: { x: 9, z: -4.5 }, gol: { x: -8.5, z: -7 }, foguete: { x: ANEL.mundo.x, z: ANEL.mundo.z }, horta: { x: -8.3, z: -11.6 }
 };
 export const ESCONDERIJOS = [ // onde a Heloísa se esconde: [x, z, lado do corpo que aparece]
   [12, -14.6], [-12.4, -15.2], [21.4, -1.8], [-22, -1.6], [13.4, 11.6], [-14.2, 17.6], [1.8, 19.4], [9.6, -11.2]
@@ -45,6 +45,7 @@ export function criaMundo(cfg) {
   }
   // pontes para as terras vizinhas e o caminho de pedras até elas
   pecasPontes(P); grades('mundo', solidos);
+  { const { x, z } = PARADO.mundo; P.push(['cil', [4.6, .16, 4.6], [x, .02, z], '#ffd23f'], ['cil', [3.8, .2, 3.8], [x, .02, z], '#fff'], ...pecasFoguete(x, z)); solidos.push({ x0: x - 1.5, x1: x + 1.5, z0: z - 1.4, z1: z + 1.4, y0: 0, y1: 7 }); for (let i = 0; i < 2; i++) P.push(['cil', [1.05, .08, .95], [-5.2 - i * 1.1, .012, 4.6 + i * 1.1], i ? '#fff1d6' : '#f7e2bd', [0, i, 0]]); } // o foguete, na plataforma dele
   for (const q of pontesDe('mundo')) { const { x: fx, z: fz } = q.ponto(q.meu - q.s * 1.5), d = Math.hypot(fx, fz); for (let s = 5.3, i = 0; s < d; s += 1.25, i++) P.push(['cil', [1.05, .08, .95], [fx / d * s, .012, fz / d * s], i % 2 ? '#fff1d6' : '#f7e2bd', [0, i, 0]]); }
   g.add(malhas(P)); P.length = 0;
 

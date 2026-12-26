@@ -6,8 +6,13 @@ export const TERRAS = {
   praca: { x: 20, z: -45, nome: 'Praça das Brincadeiras', ic: 'escorrega', cor: '#ff7a5c', lim: { x0: -17, x1: 17, z0: NORTE, z1: SUL } },
   prima: { x: -23, z: -45, nome: 'Cantinho da Heloísa', ic: 'heloisa', cor: '#ff8fc0', lim: { x0: -15, x1: 15, z0: NORTE, z1: SUL } },
   floresta: { x: -3, z: -84, nome: 'Floresta Encantada', ic: 'folha', cor: '#5fcf5a', lim: { x0: -18, x1: 18, z0: NORTE, z1: SUL } },
-  mar: { x: 61, z: 0, nome: 'Fundo do Mar', ic: 'peixe', cor: '#2f9be6', lim: { x0: -19, x1: 19, z0: NORTE, z1: SUL } }
+  mar: { x: 61, z: 0, nome: 'Fundo do Mar', ic: 'peixe', cor: '#2f9be6', lim: { x0: -19, x1: 19, z0: NORTE, z1: SUL } },
+  lua: { x: 0, z: -300, nome: 'Lua', ic: 'lua', cor: '#8f96b8', mapa: { x: 61, z: -78 }, lim: { x0: -20, x1: 20, z0: NORTE, z1: SUL } } // fica longe de tudo: só o foguete chega
 };
+// o foguete: onde pisa para entrar (ANEL) e onde ele fica parado (PARADO), em cada terra
+export const ANEL = { mundo: { x: -8.4, z: 7.4 }, lua: { x: -13, z: 8.4 } }, PARADO = { mundo: { x: -8.4, z: 3.8 }, lua: { x: -16.4, z: 6.4 } };
+const voo = (de, para) => ({ para, voo: true, meu: 0, la: 0, s: 1, meio: 0, c: 0, ponto: () => ANEL[de], ao: () => 0, de: () => 0 }), VOOS = { mundo: [voo('mundo', 'lua')], lua: [voo('lua', 'mundo')] };
+const saidas = id => [...pontesDe(id), ...(VOOS[id] || []).filter(() => abertas.has('lua'))];
 export const MEIA = 2; // metade da largura da ponte
 // e = eixo em que a ponte corre; c = a outra coordenada; p0 fica na terra a, p1 na terra b (tudo no mapa)
 export const PONTES = [
@@ -48,10 +53,29 @@ export function pecasPontes(P) { const cs = ['#ff4f5e', '#ffd23f', '#33b6ff', '#
     for (const k of [1, n - 1]) for (let i = 0; i <= 12; i++) { const a = Math.PI * i / 12; P.push(['bola', [.66, .66, .66], at(k + (i % 2) * .12, Math.cos(a) * (MEIA + .35), .5 + Math.sin(a) * 3.1), cs[i % 5]]); } } }
 // por qual ponte sair daqui para chegar lá
 const longe = (q, e) => { const p = q.ponto(q.meu); return Math.hypot(p.x - e.x, p.z - e.z); }; // com dois caminhos iguais, vale a ponte mais perto
-export function caminho(de, para, eu) { const F = [[de, null]], visto = { [de]: 1 }; while (F.length) { const [t, q0] = F.shift(); if (t === para) return q0; for (const q of !q0 && eu ? [...pontesDe(t)].sort((a, b) => longe(a, eu) - longe(b, eu)) : pontesDe(t)) if (!visto[q.para]) { visto[q.para] = 1; F.push([q.para, q0 || q]); } } return null; }
+export function caminho(de, para, eu) { const F = [[de, null]], visto = { [de]: 1 }; while (F.length) { const [t, q0] = F.shift(); if (t === para) return q0; for (const q of !q0 && eu ? saidas(t).sort((a, b) => longe(a, eu) - longe(b, eu)) : saidas(t)) if (!visto[q.para]) { visto[q.para] = 1; F.push([q.para, q0 || q]); } } return null; }
 // se tem algo alto no meio do caminho, devolve a quina por onde dá a volta
 const corta = (s, m, x, z, X, Z) => { let a = 0, b = 1; for (const [o, d, p, q] of [[x, X - x, s.x0 - m, s.x1 + m], [z, Z - z, s.z0 - m, s.z1 + m]]) { if (Math.abs(d) < 1e-6) { if (o <= p || o >= q) return 2; continue; } const t = (p - o) / d, u = (q - o) / d; a = Math.max(a, Math.min(t, u)); b = Math.min(b, Math.max(t, u)); } return a < b ? a : 2; };
+// procura a volta num quadriculado de meio passo em redor; guarda a última resposta para não refazer a conta em cada quadro
+const PASSO = .5, VIZ = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.42], [1, -1, 1.42], [-1, 1, 1.42], [-1, -1, 1.42]]; let volta = null;
 export function desvia(L, x, z, X, Z) {
-  const T = L.filter(s => s.y1 > .6 && s.y0 < 1), D = Math.hypot(X - x, Z - z); let no = null, k = 2; for (const s of T) { const t = corta(s, .45, x, z, X, Z); if (t < k && t * D < 9) { k = t; no = s; } } if (!no) return null;
-  let q = null, m = 1e9; for (const a of [no.x0 - .8, no.x1 + .8]) for (const b of [no.z0 - .8, no.z1 + .8]) { if (T.some(s => a > s.x0 - .4 && a < s.x1 + .4 && b > s.z0 - .4 && b < s.z1 + .4)) continue; const d = Math.hypot(a - x, b - z) + Math.hypot(a - X, b - Z) + (corta(no, .3, x, z, a, b) < 1 ? 20 : 0); if (d < m) { m = d; q = { x: a, z: b }; } }
-  return q; }
+  const D = Math.hypot(X - x, Z - z), T = L.filter(s => s.y1 > .6 && s.y0 < 1);
+  const livre = (x, z, X, Z, m, k = 1) => !T.some(s => corta(s, s.y1 > 20 ? .05 : m, x, z, X, Z) < k);
+  if (livre(x, z, X, Z, .45, 9 / Math.max(D, 9))) return null;
+  const ch = [Math.round(x / PASSO), Math.round(z / PASSO), Math.round(X * 2), Math.round(Z * 2), T.length, T.reduce((n, s) => n + s.x0 * 3 + s.z0, 0).toFixed(2)].join();
+  if (volta && volta.ch === ch) return volta.q;
+  const f = Math.min(1, 24 / D), bx = x + (X - x) * f, bz = z + (Z - z) * f; // alvo muito longe: basta o trecho perto
+  const x0 = Math.min(x, bx) - 8, z0 = Math.min(z, bz) - 8, W = Math.ceil((Math.abs(bx - x) + 16) / PASSO), H = Math.ceil((Math.abs(bz - z) + 16) / PASSO), N = W * H;
+  const muro = new Uint8Array(N), custo = new Float32Array(N).fill(1e9), pai = new Int32Array(N).fill(-1), cel = (a, b) => Math.min(W - 1, Math.max(0, Math.round((a - x0) / PASSO))) + W * Math.min(H - 1, Math.max(0, Math.round((b - z0) / PASSO)));
+  for (const v of [1, 2]) for (const s of T) { const m = v > 1 ? .2 : s.y1 > 20 ? .35 : .5; for (let i = Math.max(0, Math.ceil((s.x0 - m - x0) / PASSO)); i < W && x0 + i * PASSO < s.x1 + m; i++) for (let j = Math.max(0, Math.ceil((s.z0 - m - z0) / PASSO)); j < H && z0 + j * PASSO < s.z1 + m; j++) muro[i + W * j] = v; }
+  const de = cel(x, z), fim = cel(bx, bz); let perto = de, dp = 1e9; custo[de] = 0; const filas = [[de]];
+  for (let n = 0; n < filas.length; n++) for (const c of filas[n] || []) { if (Math.floor(custo[c]) !== n) continue; const i = c % W, j = (c - i) / W, d = Math.hypot(x0 + i * PASSO - bx, z0 + j * PASSO - bz); if (d < dp) { dp = d; perto = c; } if (c === fim) { n = 1e9; break; }
+    for (const [a, b, v] of VIZ) { const u = i + a, w = j + b, e = u + W * w; if (u < 0 || w < 0 || u >= W || w >= H || muro[e] > 1 || (muro[e] && !(muro[c] && custo[c] < 3))) continue; const k = custo[c] + v; if (k < custo[e] - .01) { custo[e] = k; pai[e] = c; (filas[Math.floor(k)] ||= []).push(e); } } }
+  let q = null; for (let c = perto; c !== de && c >= 0; c = pai[c]) { const a = x0 + (c % W) * PASSO, b = z0 + Math.floor(c / W) * PASSO; q = { x: a, z: b }; if (livre(x, z, a, b, .38)) break; }
+  volta = { ch, q }; return q; }
+
+// corpo, asas, cabine de vidro e bico
+export const pecasFoguete = (X = 0, Z = 0) => { const P = [['cone', [1.9, 1.1, 1.9], [0, .55, 0], '#5d6680'], ['cil', [2.5, 2.2, 2.5], [0, 2, 0], '#ffffff'], ['cil', [2.56, .34, 2.56], [0, 1.25, 0], '#ff4f5e'], ['cil', [2.62, .24, 2.62], [0, 3.02, 0], '#ff4f5e'], ['cil', [2.7, .26, 2.7], [0, 5.1, 0], '#ff4f5e'], ['cil', [2.3, .5, 2.3], [0, 5.42, 0], '#ffffff'], ['cone', [2.36, 2, 2.36], [0, 6.6, 0], '#ff4f5e'], ['bola', [.42, .42, .42], [0, 7.6, 0], '#ffd23f'], ['bola', [1, 1, .3], [0, 2.15, 1.2], '#ffd23f'], ['bola', [.74, .74, .3], [0, 2.15, 1.3], '#5ac8fa']];
+  for (const a of [Math.PI / 2, Math.PI / 2 + 2.094, Math.PI / 2 - 2.094]) { const c = Math.sin(a), s = Math.cos(a); P.push(['redonda', [.26, 1.7, 1.2], [c * 1.5, 1, s * 1.5], '#ff9f1c', [0, a, 0], .1], ['redonda', [.3, .3, .9], [c * 1.8, .16, s * 1.8], '#ffd23f', [0, a, 0], .1]); }
+  for (let i = 0; i < 4; i++) { const a = Math.PI / 4 + i * Math.PI / 2; P.push(['caixa', [.12, 2, .12], [Math.sin(a) * 1.18, 4.05, Math.cos(a) * 1.18], '#ffe9f0']); }
+  for (const p of P) { p[2][0] += X; p[2][2] += Z; } return P; };

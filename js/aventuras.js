@@ -14,7 +14,9 @@ export const AVENTURAS = [
   { nome: 'Amigos da Floresta', ic: 'pata', cor: '#5fcf5a', passos: ['mundo:horta', 'floresta:comida', 'floresta:pesca', 'floresta:borboletas'] },
   { nome: 'A Grande Festa', ic: 'bolo', cor: '#9a7bff', passos: ['praca:danca', 'prima:lanche', 'floresta:cogumelos', 'prima:presentes', 'praca:bolinhas'] },
   { nome: 'Fundo do Mar', ic: 'peixe', cor: '#33b6ff', passos: ['mar:perdidos', 'mar:tartaruga', 'mar:polvo', 'mar:perola'] },
-  { nome: 'Segredos do Mar', ic: 'baleia', cor: '#6fa8ff', passos: ['mar:jatos', 'mar:letras', 'mar:baleia'] }
+  { nome: 'Segredos do Mar', ic: 'baleia', cor: '#6fa8ff', passos: ['mar:jatos', 'mar:letras', 'mar:baleia'] },
+  { nome: 'Viagem à Lua', ic: 'foguete', cor: '#ff5a5a', passos: ['lua:crateras', 'lua:jipe', 'lua:pegadas'] },
+  { nome: 'Amigos do Espaço', ic: 'et', cor: '#5fcf5a', passos: ['lua:robo', 'lua:constela', 'lua:disco'] }
 ];
 
 // o que a casa ganha em cada aventura, sempre fora do caminho da porta
@@ -29,11 +31,14 @@ const ENFEITES = [
   P => { P.push(['cil', [.12, 3.2, .12], [-5.5, 4, -16.7], '#a8683a'], ['redonda', [.9, .8, .8], [-5.5, 5.7, -16.7], '#33b6ff', , .08], ['cone', [1.3, .6, 1.2], [-5.5, 6.35, -16.7], '#ff4f5e'], ['bola', [.3, .3, .12], [-5.5, 5.75, -16.28], '#2b3350'], ['bola', [.34, .3, .34], [-5.1, 5.35, -16.2], '#ffd23f'], ['cone', [.12, .16, .12], [-5.1, 5.35, -15.98], '#ff9f1c', [1.57, 0, 0]]); },
   P => { P.push(['redonda', [1.6, .2, .4], [0, 3.35, -16.45], '#ffb52b', , .06], ['redonda', [.3, .7, .3], [0, 3.7, -16.45], '#ffd23f', , .06]); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + Math.PI / 2; P.push(['cone', [.62, .9, .3], [Math.cos(a) * .5, 4.7 + Math.sin(a) * .5, -16.45], '#ffd23f', [0, 0, a - Math.PI / 2]]); } P.push(['bola', [.9, .9, .34], [0, 4.7, -16.45], '#ffe066']); },
   P => { P.push(['redonda', [1.9, .7, 1.1], [7.6, .4, -15.9], '#a8683a', , .08], ['redonda', [1.9, 1.3, 1.1], [7.6, 1.4, -15.9], '#8fdcff', , .16], ['redonda', [2, .16, 1.2], [7.6, 2.1, -15.9], '#fff', , .06], ['redonda', [1.7, .2, .16], [7.6, .86, -15.34], '#ffe6a8', , .05]); for (const [a, b, c] of [[-.4, 1.6, '#ff8a2b'], [.4, 1.3, '#ff5a8a'], [0, 1.85, '#ffd23f']]) P.push(['bola', [.4, .28, .14], [7.6 + a, b, -15.32], c], ['cone', [.24, .2, .1], [7.6 + a + .24, b, -15.32], c, [0, 0, Math.PI / 2]]); },
-  P => { P.push(['bola', [2, 1.4, 1.3], [-7.6, .75, -15.9], '#3f7fd6'], ['bola', [1.8, .9, 1.2], [-7.6, .5, -15.8], '#dff0ff'], ['bola', [.16, .2, .16], [-7.1, .9, -15.36], '#16243a'], ['redonda', [.5, .16, .9], [-8.7, 1.3, -15.9], '#3f7fd6', [0, 0, -.7], .06]); for (const [a, h] of [[0, 2], [-.3, 1.8], [.3, 1.8]]) P.push(['bola', [.26, .34, .26], [-7.6 + a, h, -15.9], '#8fdcff']); P.push(['cil', [.14, .8, .14], [-7.6, 1.6, -15.9], '#8fdcff']); }
+  P => { P.push(['bola', [2, 1.4, 1.3], [-7.6, .75, -15.9], '#3f7fd6'], ['bola', [1.8, .9, 1.2], [-7.6, .5, -15.8], '#dff0ff'], ['bola', [.16, .2, .16], [-7.1, .9, -15.36], '#16243a'], ['redonda', [.5, .16, .9], [-8.7, 1.3, -15.9], '#3f7fd6', [0, 0, -.7], .06]); for (const [a, h] of [[0, 2], [-.3, 1.8], [.3, 1.8]]) P.push(['bola', [.26, .34, .26], [-7.6 + a, h, -15.9], '#8fdcff']); P.push(['cil', [.14, .8, .14], [-7.6, 1.6, -15.9], '#8fdcff']); },
+  // foguetinho e amigo alienígena no quintal
+  P => { P.push(['cil', [1.3, .16, 1.3], [-10.6, .1, -15.4], '#ffd23f'], ['cil', [.8, 1.7, .8], [-10.6, 1.4, -15.4], '#f2f5ff'], ['cone', [.84, .9, .84], [-10.6, 2.7, -15.4], '#ff4f5e'], ['bola', [.4, .4, .2], [-10.6, 1.7, -15.03], '#5ce1ff']); for (const s of [-1, 1]) P.push(['redonda', [.16, .8, .6], [-10.6 + s * .5, .6, -15.4], '#ff4f5e', [0, 0, s * .3], .06]); },
+  P => { P.push(['redonda', [.9, 1.3, .8], [10.6, .8, -15.4], '#6fe05a', , .34], ['bola', [.6, .6, .3], [10.6, 1.1, -15.02], '#fff'], ['bola', [.3, .34, .2], [10.6, 1.1, -14.9], '#1d2340'], ['redonda', [.4, .09, .06], [10.6, .6, -14.98], '#1d2340', , .03]); for (const s of [-1, 1]) P.push(['cil', [.07, .5, .07], [10.6 + s * .24, 1.6, -15.4], '#4bbf3e', [0, 0, -s * .3]], ['bola', [.24, .24, .24], [10.6 + s * .32, 1.86, -15.4], '#ffd23f']); }
 ];
 
 // figura de cada brincadeira das terras (as terras só são montadas quando o jogo precisa delas)
-const FIG = { perdidos: 'peixe', tartaruga: 'tartaruga', polvo: 'polvo', perola: 'concha', jatos: 'bolha', letras: 'letras', baleia: 'baleia', pula: 'trampolim', escorrega: 'escorrega', bolinhas: 'bolinhas', balanco: 'balanco', danca: 'nota', gangorra: 'gangorra', bolhas: 'bolha', cores: 'cores', lanche: 'maca', circuito: 'cone', pinta: 'tinta', presentes: 'presente', arvore: 'arvore', cogumelos: 'cogumelo', pesca: 'peixe', comida: 'cenoura', borboletas: 'borboleta', cacada: 'bau' };
+const FIG = { crateras: 'et', jipe: 'jipe', pegadas: 'pegada', robo: 'robo', constela: 'luneta', disco: 'disco', perdidos: 'peixe', tartaruga: 'tartaruga', polvo: 'polvo', perola: 'concha', jatos: 'bolha', letras: 'letras', baleia: 'baleia', pula: 'trampolim', escorrega: 'escorrega', bolinhas: 'bolinhas', balanco: 'balanco', danca: 'nota', gangorra: 'gangorra', bolhas: 'bolha', cores: 'cores', lanche: 'maca', circuito: 'cone', pinta: 'tinta', presentes: 'presente', arvore: 'arvore', cogumelos: 'cogumelo', pesca: 'peixe', comida: 'cenoura', borboletas: 'borboleta', cacada: 'bau' };
 const passo = s => { const [zona, id] = s.split(':'); return { zona, id }; };
 export function criaAventuras(G, { daIlha, som, terra, onde }) {
   const S = G.S, A = S.aventura; if (!Number.isInteger(A.n) || A.n < 0) A.n = 0; if (!Array.isArray(A.p)) A.p = [];

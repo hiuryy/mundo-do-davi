@@ -10,6 +10,9 @@ export const ROUPAS = [ // a primeira é a camisa listrada dele (config.js)
   ['#1f2a44', '#1f2a44', '#ffe066', '#1f2a44']
 ];
 
+// capacete de astronauta: gola branca, anteninha e uma bolha transparente
+const VIDRO = new T.MeshBasicMaterial({ color: '#cfefff', transparent: true, opacity: .22, depthWrite: false });
+function capacete(d, y) { const v = new T.Mesh(new T.SphereGeometry(d / 2, 16, 12), VIDRO); v.position.y = y; v.renderOrder = 3; return grupo(v, malha([['cil', [d * .74, .12, d * .74], [0, y - d * .4, 0], '#ffffff'], ['cil', [d * .78, .05, d * .78], [0, y - d * .4, 0], '#ff9f1c'], ['cil', [.04, .24, .04], [d * .3, y + d * .5, 0], '#8a93ad'], ['bola', [.12, .12, .12], [d * .3, y + d * .64, 0], '#ff4f5e']], false)); }
 function rosto(o, w, d) {
   return [
     ['redonda', [.11, .05, .06], [0, .27, d / 2 + .01], sombra(o.pele, .88), , .02],
@@ -109,7 +112,7 @@ export function crianca(o, menina) {
   vestir(o.camisa);
   if (menina) corpo.scale.set(1.04, 1.16, 1.04);
 
-  let t = Math.random() * 9, pisca = 2, vel = 0, nado = 0, mascara = null;
+  let t = Math.random() * 9, pisca = 2, vel = 0, nado = 0, mascara = null, capa = null;
   const ent = {
     raiz, corpo, cabeca, vestir, roupa0: o.camisa, x: 0, y: 0, z: 0, vy: 0, chao: true, ang: 0, pose: '', mira: null, raio: .34,
     anima(dt, v) {
@@ -124,7 +127,7 @@ export function crianca(o, menina) {
       cabeca.rotation.set(0, 0, Math.sin(t * .7) * .035); 
       if (k < .1) tronco.scale.y = 1 + Math.sin(t * 2) * .015;
       // debaixo d'água: máscara, corpo deitado, braçadas e pernas batendo
-      nado = rumo(nado, ent.agua && ent.pose !== 'senta' ? 1 : 0, 6, dt); if (ent.agua && !mascara) { mascara = malha([['redonda', [.72, .07, .1], [0, .545, .38], '#ff9f1c', , .03], ['redonda', [.72, .07, .1], [0, .265, .38], '#ff9f1c', , .03], ['redonda', [.07, .34, .1], [-.335, .405, .38], '#ff9f1c', , .03], ['redonda', [.07, .34, .1], [.335, .405, .38], '#ff9f1c', , .03], ['redonda', [.09, .85, .09], [.5, .62, .16], '#ffd23f', , .04], ['redonda', [.09, .09, .3], [.5, .2, .26], '#ffd23f', , .04], ['redonda', [.1, .14, .1], [.5, 1.06, .16], '#ff4f5e', , .03]]); cabeca.add(mascara); } if (mascara) mascara.visible = !!ent.agua;
+      nado = rumo(nado, ent.agua && ent.pose !== 'senta' ? 1 : 0, 6, dt); if (ent.agua && !mascara) { mascara = malha([['redonda', [.72, .07, .1], [0, .545, .38], '#ff9f1c', , .03], ['redonda', [.72, .07, .1], [0, .265, .38], '#ff9f1c', , .03], ['redonda', [.07, .34, .1], [-.335, .405, .38], '#ff9f1c', , .03], ['redonda', [.07, .34, .1], [.335, .405, .38], '#ff9f1c', , .03], ['redonda', [.09, .85, .09], [.5, .62, .16], '#ffd23f', , .04], ['redonda', [.09, .09, .3], [.5, .2, .26], '#ffd23f', , .04], ['redonda', [.1, .14, .1], [.5, 1.06, .16], '#ff4f5e', , .03]]); cabeca.add(mascara); } if (mascara) mascara.visible = !!ent.agua; if (ent.lua && !capa) { capa = capacete(1.16, .42); cabeca.add(capa); } if (capa) capa.visible = !!ent.lua;
       if (nado > .01 && !ent.pose) { const q = nado * k, b = Math.sin(t * 1.5), p = Math.sin(t * 3.4); corpo.rotation.x = 1.12 * q; corpo.rotation.z = Math.sin(t * .75) * .07 * nado; corpo.position.set(0, (.24 + .34 * k + Math.sin(t * 1.1) * .1) * nado, -.45 * q); cabeca.rotation.x = -.85 * q; pernas[0].rotation.x = (p * .5 + .1) * q + p * .16 * nado; pernas[1].rotation.x = (-p * .5 + .1) * q - p * .16 * nado; bracos[0].rotation.set((-2.3 + b * .5) * q, 0, -.5 * nado - (.35 + b * .55) * q); bracos[1].rotation.set((-2.3 + b * .5) * q, 0, .5 * nado + (.35 + b * .55) * q); }
       else if (!ent.chao) { bracos[0].rotation.set(0, 0, -2.5); bracos[1].rotation.set(0, 0, 2.5); pernas[0].rotation.x = -.6; pernas[1].rotation.x = .5; }
       if (ent.pose === 'aceno') bracos[1].rotation.set(0, 0, 2.6 + Math.sin(t * 9) * .35);
@@ -174,12 +177,12 @@ export function cachorro(o) {
   const rabo = malha([['redonda', [.09, .32, .09], [0, .14, 0], P, , .04], ['redonda', [pel ? .14 : .1, .14, pel ? .14 : .1], [0, .3, 0], pel ? O : P, , .04]], true, 0, .54, -.32);
   const patas = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([a, b]) => malha([['redonda', [.13, .3, .14], [0, -.13, 0], o.patas, , .05], ['redonda', [.14, .09, .18], [0, -.25, .02], sombra(o.patas, 1.08), , .04]], true, a * .12, .3, b * .23));
   corpo.add(tronco, cabeca, rabo, ...patas);
-  let t = Math.random() * 9, pisca = 1, bocejo = 0;
+  let t = Math.random() * 9, pisca = 1, bocejo = 0, capa = null;
   const ent = {
     raiz, x: 0, y: 0, z: 0, vy: 0, chao: true, ang: 0, pose: '', raio: .25, nome: o.nome, feliz: 0,
     boceja() { bocejo = 2.4; },
     anima(dt, v) {
-      t += dt; const k = Math.min(1, v / 3), s = Math.sin(t * 13);
+      t += dt; const k = Math.min(1, v / 3), s = Math.sin(t * 13); if (ent.lua && !capa) { capa = capacete(.86, .06); cabeca.add(capa); } if (capa) capa.visible = !!ent.lua;
       ent.feliz = Math.max(0, ent.feliz - dt); bocejo = Math.max(0, bocejo - dt);
       raiz.position.set(ent.x, ent.y, ent.z); raiz.rotation.y = ent.ang;
       corpo.position.set(0, Math.abs(s) * .07 * k + (ent.feliz ? Math.abs(Math.sin(t * 9)) * .22 : 0), 0); corpo.rotation.set(0, 0, 0);
